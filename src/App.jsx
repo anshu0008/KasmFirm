@@ -2,6 +2,8 @@ import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { queryClient } from './services/queryClient';
 import { theme } from './theme/theme';
 import { AuthProvider } from './context/AuthContext';
 
@@ -43,46 +45,48 @@ function ScrollToTop() {
 
 export default function App() {
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <AuthProvider>
-        <BrowserRouter>
-          <ScrollToTop />
-          <Routes>
-            {/* Public Facing Pages */}
-            <Route element={<PublicLayout />}>
-              <Route path="/" element={<Home />} />
-              <Route path="/about" element={<About />} />
-              <Route path="/services" element={<Services />} />
-              <Route path="/services/:slug" element={<ServiceDetail />} />
-              <Route path="/insights" element={<Insights />} />
-              <Route path="/insights/:slug" element={<InsightDetail />} />
-              <Route path="/contact" element={<Contact />} />
-            </Route>
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        <AuthProvider>
+          <BrowserRouter>
+            <ScrollToTop />
+            <Routes>
+              {/* Public Facing Pages */}
+              <Route element={<PublicLayout />}>
+                <Route path="/" element={<Home />} />
+                <Route path="/about" element={<About />} />
+                <Route path="/services" element={<Services />} />
+                <Route path="/services/:slug" element={<ServiceDetail />} />
+                <Route path="/insights" element={<Insights />} />
+                <Route path="/insights/:slug" element={<InsightDetail />} />
+                <Route path="/contact" element={<Contact />} />
+              </Route>
 
-            {/* Admin Login */}
-            <Route path="/admin/login" element={<AdminLogin />} />
+              {/* Admin Login */}
+              <Route path="/admin/login" element={<AdminLogin />} />
 
-            {/* Admin Dashboard Protected Routes */}
-            <Route path="/admin" element={<AdminLayout />}>
-              <Route index element={<AdminDashboard />} />
-              <Route path="insights" element={<AdminInsights />} />
-              <Route path="insights/new" element={<AdminInsightEditor />} />
-              <Route path="insights/edit/:id" element={<AdminInsightEditor />} />
-              <Route path="newsletters" element={<AdminNewsletters />} />
-              <Route path="newsletters/new" element={<AdminNewsletterEditor />} />
-              <Route path="newsletters/edit/:id" element={<AdminNewsletterEditor />} />
-              <Route path="subscribers" element={<AdminSubscribers />} />
-              <Route path="consultations" element={<AdminConsultations />} />
-              <Route path="media" element={<AdminMedia />} />
-              <Route path="settings" element={<AdminSettings />} />
-            </Route>
+              {/* Admin Dashboard Protected Routes */}
+              <Route path="/admin" element={<AdminLayout />}>
+                <Route index element={<AdminDashboard />} />
+                <Route path="insights" element={<AdminInsights />} />
+                <Route path="insights/new" element={<AdminInsightEditor />} />
+                <Route path="insights/edit/:id" element={<AdminInsightEditor />} />
+                <Route path="newsletters" element={<AdminNewsletters />} />
+                <Route path="newsletters/new" element={<AdminNewsletterEditor />} />
+                <Route path="newsletters/edit/:id" element={<AdminNewsletterEditor />} />
+                <Route path="subscribers" element={<AdminSubscribers />} />
+                <Route path="consultations" element={<AdminConsultations />} />
+                <Route path="media" element={<AdminMedia />} />
+                <Route path="settings" element={<AdminSettings />} />
+              </Route>
 
-            {/* Fallback */}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </BrowserRouter>
-      </AuthProvider>
-    </ThemeProvider>
+              {/* Fallback */}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
   );
 }
