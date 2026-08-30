@@ -16,7 +16,8 @@ import { useAuth } from '../../context/AuthContext';
 export const AdminInsightEditor = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
+  const canPublish = hasPermission('publish_insights');
   const isEditMode = Boolean(id && id !== 'new');
 
   const [title, setTitle] = useState('');
@@ -36,7 +37,7 @@ export const AdminInsightEditor = () => {
   const [newImplicationInput, setNewImplicationInput] = useState('');
   const [content, setContent] = useState('');
   const [tagsInput, setTagsInput] = useState('GST, Input Tax Credit, Tax Advisory');
-  const [status, setStatus] = useState('Published');
+  const [status, setStatus] = useState(canPublish ? 'Published' : 'Draft');
   const [publishAtDate, setPublishAtDate] = useState(new Date().toISOString().split('T')[0]);
   const [readTime, setReadTime] = useState(5);
   const [featured, setFeatured] = useState(false);
@@ -44,6 +45,8 @@ export const AdminInsightEditor = () => {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [imageUploading, setImageUploading] = useState(false);
+  const imageInputRef = React.useRef(null);
 
   const categories = [
     'GST',
@@ -212,7 +215,15 @@ export const AdminInsightEditor = () => {
             disabled={loading}
             className="bg-[#00288e] text-white font-bold text-xs px-6 py-2 rounded-lg shadow"
           >
-            {loading ? <CircularProgress size={16} color="inherit" /> : isEditMode ? 'Update Article' : 'Publish / Save'}
+            {loading ? (
+              <CircularProgress size={16} color="inherit" />
+            ) : isEditMode ? (
+              'Update Article'
+            ) : canPublish ? (
+              'Publish / Save'
+            ) : (
+              'Save as Draft'
+            )}
           </Button>
         </div>
       </div>
@@ -276,7 +287,41 @@ export const AdminInsightEditor = () => {
 
         {/* Featured Image & Presets */}
         <div className="bg-white p-6 sm:p-8 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-4">
-          <h3 className="font-bold text-base text-[#131b2e]">Featured Image</h3>
+          <div className="flex items-center justify-between">
+            <h3 className="font-bold text-base text-[#131b2e] flex items-center gap-2">
+              <span className="material-symbols-outlined text-[#00288e]">image</span>
+              Featured Cover Image
+            </h3>
+            <input
+              type="file"
+              ref={imageInputRef}
+              accept="image/*"
+              className="hidden"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                setImageUploading(true);
+                try {
+                  const uploaded = await api.media.uploadFile(file, title || 'Insight Cover', 'Insight Hero');
+                  setFeaturedImage(uploaded.url);
+                } catch (err) {
+                  setError('Failed to upload image: ' + err.message);
+                } finally {
+                  setImageUploading(false);
+                }
+              }}
+            />
+            <Button
+              size="small"
+              variant="outlined"
+              onClick={() => imageInputRef.current?.click()}
+              disabled={imageUploading}
+              startIcon={<span className="material-symbols-outlined text-sm">upload_file</span>}
+              className="border-[#00288e] text-[#00288e] text-xs font-bold"
+            >
+              {imageUploading ? 'Uploading...' : 'Upload Image File'}
+            </Button>
+          </div>
 
           <TextField
             id="editor-featured-image"
@@ -285,10 +330,11 @@ export const AdminInsightEditor = () => {
             size="small"
             value={featuredImage}
             onChange={(e) => setFeaturedImage(e.target.value)}
+            placeholder="https://..."
           />
 
           <div>
-            <span className="text-xs font-semibold text-[#565e74] mr-2">Quick Image Select:</span>
+            <span className="text-xs font-semibold text-[#565e74] mr-2">Curated Editorial Photography:</span>
             <div className="flex flex-wrap gap-2 mt-2">
               {presetImages.map((img, idx) => (
                 <button
@@ -308,8 +354,11 @@ export const AdminInsightEditor = () => {
           </div>
 
           {featuredImage && (
-            <div className="w-full h-40 bg-slate-100 rounded-xl overflow-hidden border border-slate-200 mt-2">
-              <img src={featuredImage} alt="Preview" className="w-full h-full object-cover" />
+            <div className="w-full h-44 bg-slate-100 rounded-xl overflow-hidden border border-slate-200 mt-2 relative group">
+              <img src={featuredImage} alt="Cover Preview" className="w-full h-full object-cover" />
+              <div className="absolute bottom-2 right-2 bg-[#131b2e]/80 text-white text-[10px] px-2 py-0.5 rounded font-mono">
+                Preview
+              </div>
             </div>
           )}
         </div>
@@ -435,10 +484,11 @@ export const AdminInsightEditor = () => {
               fullWidth
               value={status}
               onChange={(e) => setStatus(e.target.value)}
+              helperText={!canPublish ? 'Associate role requires Partner review to Publish.' : undefined}
             >
-              <MenuItem value="Published">Published</MenuItem>
-              <MenuItem value="Draft">Draft</MenuItem>
-              <MenuItem value="Scheduled">Scheduled</MenuItem>
+              {canPublish && <MenuItem value="Published">Published</MenuItem>}
+              <MenuItem value="Draft">Draft (Internal Submission)</MenuItem>
+              {canPublish && <MenuItem value="Scheduled">Scheduled</MenuItem>}
             </TextField>
 
             <TextField
@@ -512,7 +562,15 @@ export const AdminInsightEditor = () => {
             disabled={loading}
             className="bg-[#00288e] hover:bg-[#1e40af] text-white font-bold px-8 py-2.5 rounded-lg shadow-md"
           >
-            {loading ? <CircularProgress size={18} color="inherit" /> : 'Save & Publish Insight'}
+            {loading ? (
+              <CircularProgress size={18} color="inherit" />
+            ) : isEditMode ? (
+              'Update Article'
+            ) : canPublish ? (
+              'Save & Publish Insight'
+            ) : (
+              'Save Draft for Review'
+            )}
           </Button>
         </div>
       </form>

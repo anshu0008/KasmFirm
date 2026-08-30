@@ -262,6 +262,22 @@ CREATE TABLE IF NOT EXISTS public.app_settings (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- 7. STAFF MEMBERS & RBAC AUTHORIZATION TABLE
+CREATE TABLE IF NOT EXISTS public.staff_members (
+  id TEXT PRIMARY KEY,
+  email TEXT UNIQUE NOT NULL,
+  name TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'Associate CA' CHECK (role IN ('Managing Partner', 'Senior Partner', 'Associate CA')),
+  avatar_url TEXT,
+  status TEXT DEFAULT 'Active' CHECK (status IN ('Active', 'Inactive')),
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Pre-seed Managing Partner
+INSERT INTO public.staff_members (id, email, name, role, created_at)
+VALUES ('usr_admin_01', 'anshuagrawal437@gmail.com', 'Anshu Agrawal', 'Managing Partner', NOW())
+ON CONFLICT (email) DO NOTHING;
+
 -- ==============================================================================
 -- ROW LEVEL SECURITY (RLS) POLICIES
 -- ==============================================================================
@@ -271,6 +287,7 @@ ALTER TABLE public.insights ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.newsletters ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.media ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.app_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.staff_members ENABLE ROW LEVEL SECURITY;
 
 -- Public can submit consultation inquiries
 DROP POLICY IF EXISTS "Public can submit consultations" ON public.consultations;
@@ -300,7 +317,7 @@ DROP POLICY IF EXISTS "Allow manage insights" ON public.insights;
 CREATE POLICY "Allow manage insights" ON public.insights
   FOR ALL USING (true);
 
--- Newsletters & Media & Settings
+-- Newsletters & Media & Settings & Staff
 DROP POLICY IF EXISTS "Allow manage newsletters" ON public.newsletters;
 CREATE POLICY "Allow manage newsletters" ON public.newsletters
   FOR ALL USING (true);
@@ -313,8 +330,13 @@ DROP POLICY IF EXISTS "Allow manage app_settings" ON public.app_settings;
 CREATE POLICY "Allow manage app_settings" ON public.app_settings
   FOR ALL USING (true);
 
+DROP POLICY IF EXISTS "Allow manage staff_members" ON public.staff_members;
+CREATE POLICY "Allow manage staff_members" ON public.staff_members
+  FOR ALL USING (true);
+
 -- Enable Realtime replication for dynamic dashboards
-ALTER PUBLICATION supabase_realtime ADD TABLE public.consultations, public.subscribers, public.insights, public.newsletters;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.consultations, public.subscribers, public.insights, public.newsletters, public.staff_members;
+
 `;
   },
 };

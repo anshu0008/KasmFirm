@@ -31,6 +31,7 @@ import { AdminSubscribers } from './pages/admin/AdminSubscribers';
 import { AdminConsultations } from './pages/admin/AdminConsultations';
 import { AdminMedia } from './pages/admin/AdminMedia';
 import { AdminSettings } from './pages/admin/AdminSettings';
+import { PermissionGuard } from './components/auth/PermissionGuard';
 
 // Helper component to scroll to top on route change
 function ScrollToTop() {
@@ -68,17 +69,94 @@ export default function App() {
 
               {/* Admin Dashboard Protected Routes */}
               <Route path="/admin" element={<AdminLayout />}>
-                <Route index element={<AdminDashboard />} />
-                <Route path="insights" element={<AdminInsights />} />
-                <Route path="insights/new" element={<AdminInsightEditor />} />
-                <Route path="insights/edit/:id" element={<AdminInsightEditor />} />
-                <Route path="newsletters" element={<AdminNewsletters />} />
-                <Route path="newsletters/new" element={<AdminNewsletterEditor />} />
-                <Route path="newsletters/edit/:id" element={<AdminNewsletterEditor />} />
-                <Route path="subscribers" element={<AdminSubscribers />} />
-                <Route path="consultations" element={<AdminConsultations />} />
-                <Route path="media" element={<AdminMedia />} />
-                <Route path="settings" element={<AdminSettings />} />
+                <Route
+                  index
+                  element={
+                    <PermissionGuard permission="view_dashboard" fallbackTo="/admin/insights">
+                      <AdminDashboard />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="insights"
+                  element={
+                    <PermissionGuard permission="manage_insights">
+                      <AdminInsights />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="insights/new"
+                  element={
+                    <PermissionGuard permission="manage_insights">
+                      <AdminInsightEditor />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="insights/edit/:id"
+                  element={
+                    <PermissionGuard permission="manage_insights">
+                      <AdminInsightEditor />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="newsletters"
+                  element={
+                    <PermissionGuard permission="manage_newsletters">
+                      <AdminNewsletters />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="newsletters/new"
+                  element={
+                    <PermissionGuard permission="manage_newsletters">
+                      <AdminNewsletterEditor />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="newsletters/edit/:id"
+                  element={
+                    <PermissionGuard permission="manage_newsletters">
+                      <AdminNewsletterEditor />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="subscribers"
+                  element={
+                    <PermissionGuard permission="manage_subscribers">
+                      <AdminSubscribers />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="consultations"
+                  element={
+                    <PermissionGuard permission="manage_consultations">
+                      <AdminConsultations />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="media"
+                  element={
+                    <PermissionGuard permission="manage_media">
+                      <AdminMedia />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="settings"
+                  element={
+                    <PermissionGuard permission="manage_settings">
+                      <AdminSettings />
+                    </PermissionGuard>
+                  }
+                />
               </Route>
 
               {/* Fallback */}

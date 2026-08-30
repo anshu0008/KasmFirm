@@ -540,6 +540,36 @@ export const api = {
       return newItem;
     },
 
+    uploadFile: async (file, title = '', category = 'Insight Hero') => {
+      let finalUrl = '';
+      let filePath = null;
+
+      if (supabaseClientManager.isConfigured()) {
+        try {
+          const uploaded = await supabaseService.media.uploadFile(file, 'insight-images');
+          finalUrl = uploaded.url;
+          filePath = uploaded.filePath;
+        } catch (err) {
+          console.warn('[API Media] Storage bucket upload failed, using DataURL fallback:', err);
+        }
+      }
+
+      if (!finalUrl) {
+        // DataURL fallback
+        finalUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      const formattedSize = `${(file.size / (1024 * 1024)).toFixed(2)} MB`;
+      const assetTitle = title || file.name.replace(/\.[^/.]+$/, '');
+
+      return await api.media.upload(assetTitle, finalUrl, category, formattedSize, filePath);
+    },
+
     delete: async (id) => {
       if (supabaseClientManager.isConfigured()) {
         try {
@@ -600,6 +630,78 @@ export const api = {
   },
 
   // ==========================================
+  // STAFF & RBAC API
+  // ==========================================
+  staff: {
+    getAll: async () => {
+      if (supabaseClientManager.isConfigured()) {
+        try {
+          const remote = await supabaseService.staff.getAll();
+          if (remote && remote.length > 0) {
+            setStored('kasm_staff_members_v2', remote);
+            return remote;
+          }
+        } catch (err) {
+          console.warn('[API Staff] Supabase query fallback:', err);
+        }
+      }
+
+      const defaultStaff = [
+        {
+          id: 'usr_admin_01',
+          email: 'anshuagrawal437@gmail.com',
+          name: 'Anshu Agrawal',
+          role: 'Managing Partner',
+          avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+          status: 'Active',
+          createdAt: '2024-01-15T09:00:00.000Z',
+        },
+      ];
+
+      return getStored('kasm_staff_members_v3', defaultStaff);
+    },
+
+    create: async (member) => {
+      if (supabaseClientManager.isConfigured()) {
+        try {
+          const remote = await supabaseService.staff.create(member);
+          if (remote) {
+            const list = await api.staff.getAll();
+            setStored('kasm_staff_members_v3', [remote, ...list.filter(s => s.id !== remote.id)]);
+            return remote;
+          }
+        } catch (err) {}
+      }
+
+      const list = await api.staff.getAll();
+      const newItem = {
+        id: `staff_${Date.now()}`,
+        email: member.email.trim().toLowerCase(),
+        name: member.name,
+        role: member.role || 'Associate CA',
+        avatarUrl: member.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+        status: 'Active',
+        createdAt: new Date().toISOString(),
+      };
+      const updated = [newItem, ...list.filter(s => s.email.toLowerCase() !== newItem.email)];
+      setStored('kasm_staff_members_v3', updated);
+      return newItem;
+    },
+
+    delete: async (id) => {
+      if (supabaseClientManager.isConfigured()) {
+        try {
+          await supabaseService.staff.delete(id);
+        } catch (err) {}
+      }
+      const list = await api.staff.getAll();
+      const filtered = list.filter(s => s.id !== id);
+      setStored('kasm_staff_members_v3', filtered);
+      return true;
+    },
+  },
+
+  // ==========================================
   // AUTH USER API
   // ==========================================
   auth: {
@@ -619,23 +721,56 @@ export const api = {
       return user;
     },
 
-    loginWithEmail: (email, name) => {
+    loginWithEmail: async (email, name, requestedRole) => {
+      const cleanEmail = email.trim().toLowerCase();
+      // Check if user exists in staff list
+      const staffList = await api.staff.getAll();
+      const matched = staffList.find(s => s.email.toLowerCase() === cleanEmail);
+
+      let role = requestedRole;
+      if (!role) {
+        if (matched) {
+          role = matched.role;
+        } else if (cleanEmail === 'anshuagrawal437@gmail.com' || cleanEmail.startsWith('admin')) {
+          role = 'Managing Partner';
+        } else if (cleanEmail.includes('nainit') || cleanEmail.includes('rajesh')) {
+          role = 'Senior Partner';
+        } else {
+          role = 'Associate CA';
+        }
+      }
+
       const user = {
-        id: `usr_${Date.now()}`,
+        id: matched?.id || `usr_${Date.now()}`,
         googleId: `google_${Date.now()}`,
-        name: name || 'Authorized Partner',
-        email: email.trim().toLowerCase(),
-        profileImage: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-        role: email.includes('admin') || email === 'anshuagrawal437@gmail.com' ? 'Managing Partner' : 'Associate CA',
-        createdAt: new Date().toISOString(),
+        name: name || matched?.name || (cleanEmail === 'anshuagrawal437@gmail.com' ? 'Anshu Agrawal' : 'Authorized Partner'),
+        email: cleanEmail,
+        profileImage: matched?.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+        role,
+        createdAt: matched?.createdAt || new Date().toISOString(),
         lastLoginAt: new Date().toISOString(),
       };
+
       localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
       return user;
     },
 
-    logout: () => {
+    setUserSession: (user) => {
+      if (user) {
+        localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.USER);
+      }
+    },
+
+    logout: async () => {
       localStorage.removeItem(STORAGE_KEYS.USER);
+      if (supabaseClientManager.isConfigured()) {
+        try {
+          await supabaseService.auth.signOut();
+        } catch {}
+      }
     },
   },
 };
+

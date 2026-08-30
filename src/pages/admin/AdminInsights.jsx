@@ -19,14 +19,18 @@ import {
   DialogActions,
 } from '@mui/material';
 import { api } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 
 export const AdminInsights = () => {
+  const { hasPermission } = useAuth();
   const navigate = useNavigate();
   const [insights, setInsights] = useState([]);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
   const [deleteTargetId, setDeleteTargetId] = useState(null);
+
+  const canPublish = hasPermission('publish_insights');
 
   const loadInsights = async () => {
     const data = await api.insights.getAll();
@@ -216,17 +220,19 @@ export const AdminInsights = () => {
 
                   <TableCell align="right">
                     <div className="flex items-center justify-end gap-1">
-                      <Button
-                        size="small"
-                        onClick={() => handleTogglePublish(item)}
-                        className={`text-[11px] font-bold px-2 py-1 ${
-                          item.status === 'Published'
-                            ? 'text-amber-700 hover:bg-amber-50'
-                            : 'text-emerald-700 hover:bg-emerald-50'
-                        }`}
-                      >
-                        {item.status === 'Published' ? 'Unpublish' : 'Publish'}
-                      </Button>
+                      {canPublish && (
+                        <Button
+                          size="small"
+                          onClick={() => handleTogglePublish(item)}
+                          className={`text-[11px] font-bold px-2 py-1 ${
+                            item.status === 'Published'
+                              ? 'text-amber-700 hover:bg-amber-50'
+                              : 'text-emerald-700 hover:bg-emerald-50'
+                          }`}
+                        >
+                          {item.status === 'Published' ? 'Unpublish' : 'Publish'}
+                        </Button>
+                      )}
 
                       <Link
                         to={`/insights/${item.slug}`}
@@ -245,14 +251,16 @@ export const AdminInsights = () => {
                         <span className="material-symbols-outlined text-base">edit</span>
                       </Link>
 
-                      <IconButton
-                        size="small"
-                        onClick={() => setDeleteTargetId(item.id)}
-                        className="text-rose-500 hover:bg-rose-50"
-                        title="Delete"
-                      >
-                        <span className="material-symbols-outlined text-base">delete</span>
-                      </IconButton>
+                      {canPublish && (
+                        <IconButton
+                          size="small"
+                          onClick={() => setDeleteTargetId(item.id)}
+                          className="text-rose-500 hover:bg-rose-50"
+                          title="Delete"
+                        >
+                          <span className="material-symbols-outlined text-base">delete</span>
+                        </IconButton>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>

@@ -9,6 +9,7 @@ import {
   CircularProgress,
   Alert,
   Tooltip,
+  MenuItem,
 } from '@mui/material';
 import { useAuth } from '../../context/AuthContext';
 import { emailService } from '../../services/email/emailService';
@@ -16,12 +17,33 @@ import { supabaseClientManager } from '../../services/supabase/supabaseClient';
 import { resendService } from '../../services/resend/resendService';
 import { api } from '../../services/api';
 import { validateEmailFormat } from '../../utils/emailValidator';
+import { UserRoles, PermissionModules, DefaultRolePermissions } from '../../types';
+import { Switch, FormControlLabel } from '@mui/material';
 
 export const AdminSettings = () => {
-  const { allowedEmails, updateAllowedEmails, user } = useAuth();
+  const {
+    allowedEmails,
+    updateAllowedEmails,
+    user,
+    isManagingPartner,
+    staffMembers,
+    addStaffMember,
+    removeStaffMember,
+    rolePermissions,
+    toggleRolePermission,
+    resetRolePermissions,
+  } = useAuth();
   const [emailList, setEmailList] = useState(allowedEmails);
   const [newEmail, setNewEmail] = useState('');
+  const [activeRoleTab, setActiveRoleTab] = useState(UserRoles.STAFF_ASSOCIATE);
+  const [newStaff, setNewStaff] = useState({
+    name: '',
+    email: '',
+    role: 'Associate CA',
+  });
+  const [staffLoading, setStaffLoading] = useState(false);
   const [toast, setToast] = useState(null);
+
 
   // Supabase Configuration State
   const [supabaseConfig, setSupabaseConfig] = useState({
@@ -631,66 +653,336 @@ export const AdminSettings = () => {
       </div>
 
       {/* ========================================================================= */}
-      {/* 4. GOOGLE OAUTH STAFF WHITELIST                                           */}
+      {/* 4. STAFF MEMBERS & ROLE-BASED ACCESS CONTROL (RBAC)                       */}
       {/* ========================================================================= */}
-      <div className="bg-white p-6 sm:p-8 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-4">
-        <div>
-          <h3 className="font-bold text-base text-[#131b2e] flex items-center gap-2">
-            <span className="material-symbols-outlined text-[#00288e]">security</span>
-            Google OAuth Staff Whitelist
-          </h3>
-          <p className="text-xs text-[#565e74] mt-1">
-            Only Google accounts listed below are authorized to access the internal partner portal.
-          </p>
+      <div className="bg-white p-6 sm:p-8 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 className="font-bold text-base text-[#131b2e] flex items-center gap-2">
+              <span className="material-symbols-outlined text-[#00288e]">badge</span>
+              Staff Directory & Role-Based Access Control (RBAC)
+            </h3>
+            <p className="text-xs text-[#565e74] mt-1">
+              Configure partner roles, editorial privileges, and Google Workspace OAuth access control for firm personnel.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1.5 bg-[#f4f2fc] px-3 py-1.5 rounded-xl border border-slate-200">
+            <span className="text-[11px] text-[#565e74]">Your Active Role:</span>
+            <Chip
+              label={user?.role || 'Managing Partner'}
+              size="small"
+              className="text-[10px] h-5 font-bold bg-[#00288e] text-white"
+            />
+          </div>
         </div>
 
-        <div className="space-y-2 pt-2">
-          {emailList.map((em) => (
-            <div
-              key={em}
-              className="flex items-center justify-between p-3 rounded-xl bg-[#fbf8ff] border border-slate-200 text-xs"
-            >
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[#00288e] text-base">verified_user</span>
-                <span className="font-bold text-[#131b2e]">{em}</span>
-                {em === 'anshuagrawal437@gmail.com' && (
-                  <Chip label="Primary Managing Partner" size="small" color="primary" className="text-[10px] h-5" />
-                )}
-              </div>
-
-              {em !== 'anshuagrawal437@gmail.com' && (
-                <IconButton
-                  size="small"
-                  onClick={() => handleRemoveEmail(em)}
-                  className="text-rose-500 hover:bg-rose-50"
-                  title="Remove from Whitelist"
-                >
-                  <span className="material-symbols-outlined text-sm">delete</span>
-                </IconButton>
-              )}
+        {/* Roles & Permissions Reference Legend */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div className="p-3 bg-[#fbf8ff] rounded-xl border border-slate-200 space-y-1">
+            <div className="font-bold text-[#00288e] flex items-center gap-1">
+              <span className="material-symbols-outlined text-sm">admin_panel_settings</span>
+              <span>Managing Partner</span>
             </div>
-          ))}
+            <p className="text-[11px] text-[#565e74]">
+              Full Super Admin: Unrestricted access to all dashboard analytics, insights, newsletters, subscribers, media, security, and staff whitelist.
+            </p>
+          </div>
+
+          <div className="p-3 bg-[#fbf8ff] rounded-xl border border-slate-200 space-y-1">
+            <div className="font-bold text-[#131b2e] flex items-center gap-1">
+              <span className="material-symbols-outlined text-sm">edit_note</span>
+              <span>Senior Partner</span>
+            </div>
+            <p className="text-[11px] text-[#565e74]">
+              Partner Access: Full access to all business modules except Settings & Security configuration.
+            </p>
+          </div>
+
+          <div className="p-3 bg-[#fbf8ff] rounded-xl border border-slate-200 space-y-1">
+            <div className="font-bold text-slate-700 flex items-center gap-1">
+              <span className="material-symbols-outlined text-sm">assignment_ind</span>
+              <span>Associate CA</span>
+            </div>
+            <p className="text-[11px] text-[#565e74]">
+              Staff Contributor: Strictly limited to Media Library and Insights & Articles authoring.
+            </p>
+          </div>
         </div>
 
-        <form onSubmit={handleAddEmail} className="flex gap-2 pt-2">
-          <TextField
-            id="settings-add-whitelist-email"
-            label="Authorize New Google Email"
-            size="small"
-            fullWidth
-            value={newEmail}
-            onChange={(e) => setNewEmail(e.target.value)}
-            placeholder="partner@kasmco.in"
-          />
-          <Button
-            type="submit"
-            variant="contained"
-            className="bg-[#00288e] text-white text-xs font-bold whitespace-nowrap px-4"
+        {/* Dynamic RBAC Permission Toggle Matrix */}
+        <div className="p-4 sm:p-5 bg-[#fbf8ff] rounded-xl border border-slate-200 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+            <div>
+              <h4 className="font-bold text-sm text-[#131b2e] flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-base text-[#00288e]">tune</span>
+                Role Permission Management & Toggle Matrix
+              </h4>
+              <p className="text-[11px] text-[#565e74] mt-0.5">
+                Configure live granular feature privileges and module access for each firm employee tier.
+              </p>
+            </div>
+            {isManagingPartner && (
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() => {
+                  resetRolePermissions();
+                  setToast('Role permissions reset to default security matrix.');
+                }}
+                className="text-xs font-semibold border-slate-300 text-slate-700 hover:bg-slate-100 self-start sm:self-auto"
+                startIcon={<span className="material-symbols-outlined text-xs">restart_alt</span>}
+              >
+                Reset to Default
+              </Button>
+            )}
+          </div>
+
+          {/* Role Tabs */}
+          <div className="flex gap-2 border-b border-slate-200 pb-2 overflow-x-auto">
+            {Object.values(UserRoles).map((role) => {
+              const isActive = activeRoleTab === role;
+              return (
+                <button
+                  key={role}
+                  type="button"
+                  onClick={() => setActiveRoleTab(role)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                    isActive
+                      ? 'bg-[#00288e] text-white shadow-sm'
+                      : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-sm">
+                    {role === UserRoles.MANAGING_PARTNER
+                      ? 'admin_panel_settings'
+                      : role === UserRoles.SENIOR_PARTNER
+                      ? 'edit_note'
+                      : 'assignment_ind'}
+                  </span>
+                  <span>{role}</span>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                      isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    {(rolePermissions?.[role] || DefaultRolePermissions[role] || []).length} active
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Permissions Toggle List for Selected Role */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+            {PermissionModules.map((module) => {
+              const currentRolePerms = rolePermissions?.[activeRoleTab] || DefaultRolePermissions[activeRoleTab] || [];
+              const isEnabled = currentRolePerms.includes(module.id);
+              const isOwnerRole = activeRoleTab === UserRoles.MANAGING_PARTNER && (module.id === 'manage_settings' || module.id === 'manage_staff_roles');
+
+              return (
+                <div
+                  key={module.id}
+                  className={`p-3 rounded-xl border transition-colors flex items-start justify-between gap-3 ${
+                    isEnabled
+                      ? 'bg-white border-[#00288e]/20 shadow-xs'
+                      : 'bg-slate-50 border-slate-200 opacity-75'
+                  }`}
+                >
+                  <div className="min-w-0 pr-2">
+                    <div className="flex items-center gap-2">
+                      <span className={`font-bold text-xs ${isEnabled ? 'text-[#131b2e]' : 'text-slate-500'}`}>
+                        {module.label}
+                      </span>
+                      {isEnabled && (
+                        <span className="bg-emerald-100 text-emerald-800 text-[9px] font-bold px-1.5 py-0.5 rounded">
+                          GRANTED
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-[#565e74] mt-0.5 leading-snug">
+                      {module.description}
+                    </p>
+                    <code className="text-[10px] text-slate-400 font-mono mt-1 block">
+                      ID: {module.id}
+                    </code>
+                  </div>
+
+                  <div className="pt-0.5 flex-shrink-0">
+                    <Switch
+                      size="small"
+                      checked={isEnabled}
+                      disabled={!isManagingPartner || isOwnerRole}
+                      onChange={() => {
+                        toggleRolePermission(activeRoleTab, module.id);
+                        setToast(`Updated ${activeRoleTab} permission: ${module.label}`);
+                      }}
+                      sx={{
+                        '& .MuiSwitch-switchBase.Mui-checked': {
+                          color: '#00288e',
+                        },
+                        '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                          backgroundColor: '#00288e',
+                        },
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {!isManagingPartner && (
+            <p className="text-[11px] text-amber-700 bg-amber-50 p-2.5 rounded-lg border border-amber-200">
+              Note: Only Managing Partners have administrative authority to toggle role permissions.
+            </p>
+          )}
+        </div>
+
+        {/* Staff Members List */}
+        <div className="space-y-3 pt-2">
+          <h4 className="font-bold text-xs uppercase tracking-wider text-[#565e74]">
+            Authorized Team Directory ({staffMembers.length} Members)
+          </h4>
+
+          <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+            {staffMembers.map((member) => (
+              <div
+                key={member.id}
+                className="flex items-center justify-between p-3.5 bg-white hover:bg-[#fbf8ff] transition-colors text-xs"
+              >
+                <div className="flex items-center gap-3">
+                  <img
+                    src={member.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'}
+                    alt={member.name}
+                    className="w-9 h-9 rounded-full object-cover border border-slate-200"
+                  />
+                  <div>
+                    <div className="font-bold text-[#131b2e] flex items-center gap-2">
+                      <span>{member.name}</span>
+                      {member.email === 'anshuagrawal437@gmail.com' && (
+                        <span className="bg-amber-100 text-amber-900 text-[9px] font-extrabold px-1.5 py-0.5 rounded">
+                          PRIMARY OWNER
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-[#565e74]">{member.email}</div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <Chip
+                    label={member.role}
+                    size="small"
+                    className={`text-[10px] h-6 font-semibold ${
+                      member.role === 'Managing Partner'
+                        ? 'bg-[#00288e]/10 text-[#00288e]'
+                        : member.role === 'Senior Partner'
+                        ? 'bg-purple-100 text-purple-900'
+                        : 'bg-slate-100 text-slate-700'
+                    }`}
+                  />
+
+                  {member.email !== 'anshuagrawal437@gmail.com' && isManagingPartner && (
+                    <IconButton
+                      size="small"
+                      onClick={() => removeStaffMember(member.id, member.email)}
+                      className="text-rose-500 hover:bg-rose-50"
+                      title="Revoke Staff Authorization"
+                    >
+                      <span className="material-symbols-outlined text-sm">delete</span>
+                    </IconButton>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Add New Authorized Staff */}
+        {isManagingPartner ? (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const check = validateEmailFormat(newStaff.email);
+              if (!check.isValid) {
+                setToast(check.error || 'Please enter a valid email.');
+                return;
+              }
+              if (!newStaff.name.trim()) {
+                setToast('Please enter the staff member name.');
+                return;
+              }
+              setStaffLoading(true);
+              try {
+                await addStaffMember({
+                  name: newStaff.name.trim(),
+                  email: check.cleanEmail,
+                  role: newStaff.role,
+                  avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80',
+                });
+                setNewStaff({ name: '', email: '', role: 'Associate CA' });
+                setToast(`Authorized ${newStaff.name} as ${newStaff.role}`);
+              } catch (err) {
+                setToast(err.message || 'Failed to add staff member.');
+              } finally {
+                setStaffLoading(false);
+              }
+            }}
+            className="p-4 bg-[#fbf8ff] rounded-xl border border-slate-200 space-y-3"
           >
-            Add to Whitelist
-          </Button>
-        </form>
+            <div className="font-bold text-xs text-[#131b2e]">Authorize & Invite New Personnel</div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <TextField
+                id="staff-new-name"
+                label="Full Name *"
+                size="small"
+                value={newStaff.name}
+                onChange={(e) => setNewStaff({ ...newStaff, name: e.target.value })}
+                placeholder="e.g. CA Ramesh Gupta"
+                required
+              />
+              <TextField
+                id="staff-new-email"
+                label="Google Workspace Email *"
+                size="small"
+                type="email"
+                value={newStaff.email}
+                onChange={(e) => setNewStaff({ ...newStaff, email: e.target.value })}
+                placeholder="ramesh.g@kasmco.in"
+                required
+              />
+              <TextField
+                id="staff-new-role"
+                label="Assigned Role *"
+                size="small"
+                select
+                value={newStaff.role}
+                onChange={(e) => setNewStaff({ ...newStaff, role: e.target.value })}
+              >
+                <MenuItem value="Managing Partner">Managing Partner</MenuItem>
+                <MenuItem value="Senior Partner">Senior Partner</MenuItem>
+                <MenuItem value="Associate CA">Associate CA</MenuItem>
+              </TextField>
+            </div>
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                variant="contained"
+                disabled={staffLoading}
+                className="bg-[#00288e] text-white text-xs font-bold px-4 py-2 rounded-lg shadow-sm"
+              >
+                {staffLoading ? <CircularProgress size={16} color="inherit" /> : 'Authorize & Add to Whitelist'}
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <Alert severity="info" className="text-xs">
+            Staff management and whitelist modifications require <strong>Managing Partner</strong> authorization.
+          </Alert>
+        )}
       </div>
+
 
       {/* Firm Registration Card */}
       <div className="bg-white p-6 sm:p-8 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-4">

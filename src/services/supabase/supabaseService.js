@@ -543,5 +543,201 @@ export const supabaseService = {
       if (error) throw error;
       return true;
     },
+
+    uploadFile: async (file, bucket = 'insight-images') => {
+      const client = supabaseClientManager.getClient();
+      if (!client) throw new Error('Supabase client is not initialized');
+
+      const fileExt = file.name ? file.name.split('.').pop() : 'png';
+      const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}.${fileExt}`;
+      const filePath = `uploads/${fileName}`;
+
+      const { data, error } = await client.storage
+        .from(bucket)
+        .upload(filePath, file, {
+          cacheControl: '3600',
+          upsert: false,
+        });
+
+      if (error) {
+        throw error;
+      }
+
+      const { data: urlData } = client.storage
+        .from(bucket)
+        .getPublicUrl(filePath);
+
+      return {
+        url: urlData?.publicUrl || '',
+        filePath,
+        fileName,
+      };
+    },
+  },
+
+  // ==========================================
+  // AUTHENTICATION & AUTHORIZATION (SUPABASE AUTH + GOOGLE OAUTH)
+  // ==========================================
+  auth: {
+    signInWithGoogle: async (redirectTo) => {
+      const client = supabaseClientManager.getClient();
+      if (!client) {
+        throw new Error('Supabase client is not initialized');
+      }
+
+      const redirectUrl = redirectTo || (typeof window !== 'undefined' ? `${window.location.origin}/admin` : '');
+
+      const { data, error } = await client.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: redirectUrl,
+          queryParams: {
+            access_type: 'offline',
+            prompt: 'consent',
+          },
+        },
+      });
+
+      if (error) throw error;
+      return data;
+    },
+
+    signInWithPassword: async (email, password) => {
+      const client = supabaseClientManager.getClient();
+      if (!client) throw new Error('Supabase client is not initialized');
+
+      const { data, error } = await client.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) throw error;
+      return data;
+    },
+
+    signInWithOtp: async (email, redirectTo) => {
+      const client = supabaseClientManager.getClient();
+      if (!client) throw new Error('Supabase client is not initialized');
+
+      const redirectUrl = redirectTo || (typeof window !== 'undefined' ? `${window.location.origin}/admin` : '');
+
+      const { data, error } = await client.auth.signInWithOtp({
+        email,
+        options: {
+          emailRedirectTo: redirectUrl,
+        },
+      });
+
+      if (error) throw error;
+      return data;
+    },
+
+    signOut: async () => {
+      const client = supabaseClientManager.getClient();
+      if (!client) return;
+      const { error } = await client.auth.signOut();
+      if (error) console.warn('Supabase signout warning:', error);
+    },
+
+    getSession: async () => {
+      const client = supabaseClientManager.getClient();
+      if (!client) return null;
+      const { data, error } = await client.auth.getSession();
+      if (error) throw error;
+      return data.session;
+    },
+
+    getUser: async () => {
+      const client = supabaseClientManager.getClient();
+      if (!client) return null;
+      const { data, error } = await client.auth.getUser();
+      if (error) throw error;
+      return data.user;
+    },
+
+    onAuthStateChange: (callback) => {
+      const client = supabaseClientManager.getClient();
+      if (!client) return { unsubscribe: () => {} };
+
+      const { data: { subscription } } = client.auth.onAuthStateChange((event, session) => {
+        callback(event, session);
+      });
+
+      return subscription;
+    },
+  },
+
+  // ==========================================
+  // STAFF & ROLE AUTHORIZATION (STAFF PROFILES)
+  // ==========================================
+  staff: {
+    getAll: async () => {
+      const client = supabaseClientManager.getClient();
+      if (!client) return null;
+
+      const { data, error } = await client
+        .from('staff_members')
+        .select('*')
+        .order('created_at', { ascending: true });
+
+      if (error) {
+        // Table may not exist yet in early setup
+        return null;
+      }
+      return (data || []).map(s => ({
+        id: s.id,
+        email: s.email,
+        name: s.name,
+        role: s.role,
+        avatarUrl: s.avatar_url,
+        status: s.status || 'Active',
+        createdAt: s.created_at,
+      }));
+    },
+
+    create: async (member) => {
+      const client = supabaseClientManager.getClient();
+      if (!client) return null;
+
+      const id = member.id || `staff_${Date.now()}`;
+      const { data, error } = await client
+        .from('staff_members')
+        .insert([{
+          id,
+          email: member.email.trim().toLowerCase(),
+          name: member.name,
+          role: member.role || 'Associate CA',
+          avatar_url: member.avatarUrl || member.profileImage,
+          status: 'Active',
+          created_at: new Date().toISOString(),
+        }])
+        .select()
+        .single();
+
+      if (error) throw error;
+      return {
+        id: data.id,
+        email: data.email,
+        name: data.name,
+        role: data.role,
+        avatarUrl: data.avatar_url,
+        status: data.status,
+        createdAt: data.created_at,
+      };
+    },
+
+    delete: async (id) => {
+      const client = supabaseClientManager.getClient();
+      if (!client) return null;
+
+      const { error } = await client
+        .from('staff_members')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+      return true;
+    },
   },
 };
+

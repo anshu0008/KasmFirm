@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 
 export const AdminLayout = () => {
-  const { user, isAuthenticated, isLoading, logout } = useAuth();
+  const { user, isAuthenticated, isLoading, logout, hasPermission } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -40,20 +40,23 @@ export const AdminLayout = () => {
     return null;
   }
 
-  const navItems = [
-    { label: 'Executive Dashboard', path: '/admin', icon: 'dashboard' },
-    { label: 'Insights & Articles', path: '/admin/insights', icon: 'article' },
-    { label: 'Newsletter Campaigns', path: '/admin/newsletters', icon: 'campaign' },
-    { label: 'Subscribers Database', path: '/admin/subscribers', icon: 'mark_email_read' },
+  const allNavItems = [
+    { label: 'Executive Dashboard', path: '/admin', icon: 'dashboard', permission: 'view_dashboard' },
+    { label: 'Insights & Articles', path: '/admin/insights', icon: 'article', permission: 'manage_insights' },
+    { label: 'Media Library', path: '/admin/media', icon: 'photo_library', permission: 'manage_media' },
+    { label: 'Newsletter Campaigns', path: '/admin/newsletters', icon: 'campaign', permission: 'manage_newsletters' },
+    { label: 'Subscribers Database', path: '/admin/subscribers', icon: 'mark_email_read', permission: 'manage_subscribers' },
     {
       label: 'Consultation Inquiries',
       path: '/admin/consultations',
       icon: 'contact_phone',
       badge: newInquiriesCount > 0 ? `${newInquiriesCount} New` : undefined,
+      permission: 'manage_consultations',
     },
-    { label: 'Media Library', path: '/admin/media', icon: 'photo_library' },
-    { label: 'Settings & Security', path: '/admin/settings', icon: 'settings' },
+    { label: 'Settings & Security', path: '/admin/settings', icon: 'settings', permission: 'manage_settings' },
   ];
+
+  const navItems = allNavItems.filter((item) => !item.permission || hasPermission(item.permission));
 
   const handleLogout = () => {
     logout();
