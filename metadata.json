@@ -1,0 +1,6 @@
+{
+  "name": "KASM & Co. | Chartered Accountants & Business Advisors",
+  "description": "Premium Chartered Accountant firm website with corporate financial insights, consultation scheduling, and comprehensive content & newsletter admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
