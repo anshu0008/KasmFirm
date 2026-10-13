@@ -1,9 +1,10 @@
 import { supabaseClientManager } from './supabaseClient';
+import { normalizeInsight, normalizeNewsletter } from '../../types';
 
 /**
  * Format helpers between Supabase (snake_case) and Client (camelCase)
  */
-const mapInsightFromSupabase = (row) => ({
+export const mapInsightFromSupabase = (row) => normalizeInsight({
   id: row.id,
   title: row.title,
   slug: row.slug,
@@ -13,15 +14,22 @@ const mapInsightFromSupabase = (row) => ({
   author: row.author,
   status: row.status,
   publishAt: row.publish_at || row.publishAt,
-  readTime: row.read_time || row.readTime,
-  coverImage: row.cover_image || row.coverImage,
+  readTimeMinutes: row.read_time_minutes || row.readTimeMinutes,
+  featuredImage: row.featured_image || row.featuredImage,
   tags: row.tags || [],
   featured: Boolean(row.featured),
+  firmTake: row.firm_take,
+  keyImplications: row.key_implications || [],
+  isDailyTake: Boolean(row.is_daily_take),
+  seoTitle: row.seo_title,
+  seoDescription: row.seo_description,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
 
-const mapInsightToSupabase = (item) => ({
+export const mapInsightToSupabase = (source) => {
+  const item = normalizeInsight(source);
+  return {
   id: item.id,
   title: item.title,
   slug: item.slug,
@@ -31,12 +39,18 @@ const mapInsightToSupabase = (item) => ({
   author: item.author,
   status: item.status || 'Published',
   publish_at: item.publishAt || new Date().toISOString(),
-  read_time: item.readTime || '5 min read',
-  cover_image: item.coverImage,
+  read_time_minutes: item.readTimeMinutes,
+  featured_image: item.featuredImage || null,
   tags: item.tags || [],
   featured: Boolean(item.featured),
+  firm_take: item.firmTake || null,
+  key_implications: item.keyImplications || [],
+  is_daily_take: Boolean(item.isDailyTake),
+  seo_title: item.seoTitle || null,
+  seo_description: item.seoDescription || null,
   updated_at: new Date().toISOString(),
-});
+  };
+};
 
 const mapConsultationFromSupabase = (row) => ({
   id: row.id,
@@ -78,8 +92,9 @@ const mapSubscriberFromSupabase = (row) => ({
   unsubscribedAt: row.unsubscribed_at || row.unsubscribedAt,
 });
 
-const mapNewsletterFromSupabase = (row) => ({
+export const mapNewsletterFromSupabase = (row) => normalizeNewsletter({
   id: row.id,
+  title: row.title,
   subject: row.subject,
   previewText: row.preview_text || row.previewText,
   contentHtml: row.content_html || row.contentHtml,
@@ -88,28 +103,34 @@ const mapNewsletterFromSupabase = (row) => ({
   scheduledAt: row.scheduled_at || row.scheduledAt,
   sentAt: row.sent_at || row.sentAt,
   recipientCount: row.recipient_count || row.recipientCount || 0,
-  openRate: row.open_rate || row.openRate || 0,
-  clickRate: row.click_rate || row.clickRate || 0,
+  providerBatchId: row.provider_batch_id,
+  errorMessage: row.error_message,
+  audience: row.audience,
   tags: row.tags || [],
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
 
-const mapNewsletterToSupabase = (item) => ({
+export const mapNewsletterToSupabase = (source) => {
+  const item = normalizeNewsletter(source);
+  return {
   id: item.id,
+  title: item.title,
   subject: item.subject,
   preview_text: item.previewText,
-  content_html: item.contentHtml,
+  content_html: item.contentHtml || null,
   content_text: item.contentText,
+  audience: item.audience,
   status: item.status || 'Draft',
   scheduled_at: item.scheduledAt,
   sent_at: item.sentAt,
   recipient_count: item.recipientCount || 0,
-  open_rate: item.openRate || 0,
-  click_rate: item.clickRate || 0,
+  provider_batch_id: item.providerBatchId || null,
+  error_message: item.errorMessage || null,
   tags: item.tags || [],
   updated_at: new Date().toISOString(),
-});
+  };
+};
 
 export const supabaseService = {
   // ==========================================
@@ -143,11 +164,18 @@ export const supabaseService = {
       const { data, error } = await client
         .from('insights')
         .select('*')
-        .or(`slug.eq.${slug},id.eq.${slug}`)
+        .eq('slug', slug)
         .maybeSingle();
 
       if (error) throw error;
-      return data ? mapInsightFromSupabase(data) : null;
+      if (data) return mapInsightFromSupabase(data);
+      const { data: byId, error: idError } = await client
+        .from('insights')
+        .select('*')
+        .eq('id', slug)
+        .maybeSingle();
+      if (idError) throw idError;
+      return byId ? mapInsightFromSupabase(byId) : null;
     },
 
     create: async (payload) => {
@@ -227,14 +255,13 @@ export const supabaseService = {
         id,
       });
 
-      const { data, error } = await client
+      const createdAt = new Date().toISOString();
+      const { error } = await client
         .from('consultations')
-        .insert([{ ...record, created_at: new Date().toISOString() }])
-        .select()
-        .single();
+        .insert([{ ...record, created_at: createdAt }]);
 
       if (error) throw error;
-      return mapConsultationFromSupabase(data);
+      return mapConsultationFromSupabase({ ...record, created_at: createdAt });
     },
 
     updateStatus: async (id, status, notes) => {
@@ -297,62 +324,31 @@ export const supabaseService = {
 
       const cleanEmail = email.trim().toLowerCase();
 
-      // Check if subscriber exists
-      const { data: existing } = await client
-        .from('subscribers')
-        .select('*')
-        .eq('email', cleanEmail)
-        .maybeSingle();
-
-      if (existing) {
-        if (existing.status === 'Active') {
-          return {
-            success: true,
-            message: 'You are already actively subscribed to KASM & Co. Financial Intelligence.',
-            subscriber: mapSubscriberFromSupabase(existing),
-          };
-        } else {
-          // Reactivate
-          const { data: updated, error } = await client
-            .from('subscribers')
-            .update({
-              status: 'Active',
-              subscribed_at: new Date().toISOString(),
-              unsubscribed_at: null,
-            })
-            .eq('id', existing.id)
-            .select()
-            .single();
-
-          if (error) throw error;
-          return {
-            success: true,
-            message: 'Welcome back! Your subscription has been reactivated.',
-            subscriber: mapSubscriberFromSupabase(updated),
-          };
-        }
-      }
-
       const id = `sub_${Date.now()}`;
-      const { data: created, error } = await client
+      const subscribedAt = new Date().toISOString();
+      const record = {
+        id,
+        email: cleanEmail,
+        status: 'Active',
+        source,
+        subscribed_at: subscribedAt,
+      };
+      const { error } = await client
         .from('subscribers')
-        .insert([
-          {
-            id,
-            email: cleanEmail,
-            status: 'Active',
-            source,
-            subscribed_at: new Date().toISOString(),
-          },
-        ])
-        .select()
-        .single();
+        .insert([record]);
 
+      if (error?.code === '23505') {
+        return {
+          success: true,
+          message: 'This address is already registered. Use the unsubscribe link in any briefing to manage delivery.',
+          subscriber: { id: null, email: cleanEmail, status: 'Active', source },
+        };
+      }
       if (error) throw error;
       return {
         success: true,
         message: 'Successfully subscribed to KASM & Co. Weekly Financial Briefings.',
-        subscriber: mapSubscriberFromSupabase(created),
+        subscriber: mapSubscriberFromSupabase(record),
       };
     },
 
@@ -552,7 +548,7 @@ export const supabaseService = {
       const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}.${fileExt}`;
       const filePath = `uploads/${fileName}`;
 
-      const { data, error } = await client.storage
+      const { error } = await client.storage
         .from(bucket)
         .upload(filePath, file, {
           cacheControl: '3600',
@@ -691,8 +687,33 @@ export const supabaseService = {
         role: s.role,
         avatarUrl: s.avatar_url,
         status: s.status || 'Active',
+        permissions: s.permissions || [],
         createdAt: s.created_at,
       }));
+    },
+
+    getCurrentProfile: async (authUserId) => {
+      const client = supabaseClientManager.getClient();
+      if (!client || !authUserId) return null;
+      const { data, error } = await client
+        .from('staff_members')
+        .select('*')
+        .eq('auth_user_id', authUserId)
+        .eq('status', 'Active')
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      return {
+        id: data.id,
+        authUserId: data.auth_user_id,
+        email: data.email,
+        name: data.name,
+        role: data.role,
+        permissions: data.permissions || [],
+        avatarUrl: data.avatar_url,
+        status: data.status,
+        createdAt: data.created_at,
+      };
     },
 
     create: async (member) => {
@@ -707,6 +728,8 @@ export const supabaseService = {
           email: member.email.trim().toLowerCase(),
           name: member.name,
           role: member.role || 'Associate CA',
+          auth_user_id: member.authUserId || null,
+          permissions: member.permissions || [],
           avatar_url: member.avatarUrl || member.profileImage,
           status: 'Active',
           created_at: new Date().toISOString(),
@@ -720,6 +743,8 @@ export const supabaseService = {
         email: data.email,
         name: data.name,
         role: data.role,
+        authUserId: data.auth_user_id,
+        permissions: data.permissions || [],
         avatarUrl: data.avatar_url,
         status: data.status,
         createdAt: data.created_at,

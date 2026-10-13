@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   TextField,
@@ -7,13 +7,21 @@ import {
   Alert,
   CircularProgress,
 } from '@mui/material';
-import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import {
+  useCreateNewsletter,
+  useNewsletter,
+  useSendNewsletter,
+  useUpdateNewsletter,
+} from '../../services/query/useApiQueries';
+import { useInsights } from '../../services/query/useInsights';
+import { EditorSkeleton } from '../../components/ui/Skeleton';
 
 export const AdminNewsletterEditor = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
+  const canBroadcast = hasPermission('broadcast_newsletters');
   const isEditMode = Boolean(id && id !== 'new');
 
   const [title, setTitle] = useState('');
@@ -25,35 +33,38 @@ export const AdminNewsletterEditor = () => {
   const [scheduledAt, setScheduledAt] = useState(
     new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0]
   );
-  const [insights, setInsights] = useState([]);
   const [selectedInsightId, setSelectedInsightId] = useState('');
-
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const formHydratedId = useRef(null);
+  const { data: insights = [] } = useInsights({ publishedOnly: true });
+  const newsletterQuery = useNewsletter(isEditMode ? id : undefined);
+  const createNewsletter = useCreateNewsletter();
+  const updateNewsletter = useUpdateNewsletter();
+  const sendNewsletter = useSendNewsletter();
+  const loading = createNewsletter.isPending || updateNewsletter.isPending || sendNewsletter.isPending;
 
   useEffect(() => {
-    const fetchPrereqs = async () => {
-      const insList = await api.insights.getAll(true);
-      setInsights(insList);
+    if (isEditMode && id) {
+      const found = newsletterQuery.data;
+      if (!found || formHydratedId.current === id) return;
+      formHydratedId.current = id;
+      setTitle(found.title || found.subject);
+      setSubject(found.subject);
+      setIntroduction(found.previewText || found.introduction || '');
+      setContent(found.contentText || found.content || '');
+      setStatus(found.status);
+      setAudience(found.audience);
+      if (found.scheduledAt) {
+        setScheduledAt(found.scheduledAt.split('T')[0]);
+      }
+      return;
+    }
 
-      if (isEditMode && id) {
-        const allNl = await api.newsletters.getAll();
-        const found = allNl.find((n) => n.id === id);
-        if (found) {
-          setTitle(found.title || found.subject);
-          setSubject(found.subject);
-          setIntroduction(found.introduction || '');
-          setContent(found.content);
-          setStatus(found.status);
-          setAudience(found.audience);
-          if (found.scheduledAt) {
-            setScheduledAt(found.scheduledAt.split('T')[0]);
-          }
-        }
-      } else {
-        setTitle('Weekly Financial Advisory Brief');
-        setIntroduction('Key updates on corporate tax, FEMA compliances, and RBI regulatory circulars.');
-        setContent(`Dear Client & Partner,
+    if (formHydratedId.current === 'new') return;
+    formHydratedId.current = 'new';
+    setTitle('Weekly Financial Advisory Brief');
+    setIntroduction('Key updates on corporate tax, FEMA compliances, and RBI regulatory circulars.');
+    setContent(`Dear Client & Partner,
 
 Welcome to this week's edition of the KASM & Co. Financial Advisory Brief.
 
@@ -62,19 +73,18 @@ In this dispatch, our direct tax desk evaluates the recent rulings issued by the
 Best regards,
 Editorial Practice Desk
 KASM & Co. Chartered Accountants`);
-      }
-    };
-    fetchPrereqs();
-  }, [id, isEditMode]);
+  }, [id, isEditMode, newsletterQuery.data]);
 
   const handleInjectInsight = () => {
     const found = insights.find((i) => i.id === selectedInsightId);
     if (!found) return;
 
+    const authorName = typeof found.author === 'object' ? found.author.name : found.author;
+    const authorRole = typeof found.author === 'object' ? found.author.role : 'KASM & Co.';
     const block = `
 --------------------------------------------------
 FEATURED STATUTORY MEMO: ${found.title.toUpperCase()}
-Category: ${found.category} | Author: ${found.author.name} (${found.author.role})
+Category: ${found.category} | Author: ${authorName} (${authorRole})
 
 "${found.firmTake}"
 
@@ -91,37 +101,36 @@ https://kasmco.in/insights/${found.slug}
       return;
     }
 
-    setLoading(true);
     setError(null);
 
     const payload = {
       title: title.trim() || subject.trim(),
       subject: subject.trim(),
-      introduction: introduction.trim(),
-      content: content.trim(),
-      status: sendNow ? 'Sent' : status,
+      previewText: introduction.trim(),
+      contentText: content.trim(),
+      status: sendNow ? 'Draft' : status,
       audience,
       scheduledAt: status === 'Scheduled' ? new Date(scheduledAt).toISOString() : undefined,
-      sentAt: sendNow ? new Date().toISOString() : undefined,
-      recipientCount: 428,
-      openRate: sendNow ? 68.4 : undefined,
-      clickRate: sendNow ? 24.2 : undefined,
       createdBy: user?.name || 'Managing Partner',
     };
 
     try {
-      if (isEditMode && id) {
-        await api.newsletters.update(id, payload);
-      } else {
-        await api.newsletters.create(payload);
+      const saved = isEditMode && id
+        ? await updateNewsletter.mutateAsync({ id, updates: payload })
+        : await createNewsletter.mutateAsync(payload);
+      if (sendNow) {
+        if (!canBroadcast) throw new Error('You do not have permission to broadcast newsletters.');
+        await sendNewsletter.mutateAsync(saved.id);
       }
       navigate('/admin/newsletters');
     } catch (err) {
       setError(err?.message || 'Failed to save newsletter');
-    } finally {
-      setLoading(false);
     }
   };
+
+  if (isEditMode && newsletterQuery.isLoading) {
+    return <EditorSkeleton />;
+  }
 
   return (
     <div className="space-y-6 pb-16 max-w-7xl mx-auto">
@@ -158,7 +167,7 @@ https://kasmco.in/insights/${found.slug}
             variant="contained"
             color="success"
             onClick={() => handleSave(true)}
-            disabled={loading}
+            disabled={loading || !canBroadcast}
             className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 rounded-lg"
             startIcon={<span className="material-symbols-outlined text-sm">send</span>}
           >

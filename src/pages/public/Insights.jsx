@@ -1,37 +1,22 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TextField, Pagination } from '@mui/material';
-import { api } from '../../services/api';
+import { useInsights } from '../../services/query/useInsights';
 import { InsightCard } from '../../components/insights/InsightCard';
 import { DailyTakeCard } from '../../components/insights/DailyTakeCard';
 import { WeeklyMarketWrapCard } from '../../components/insights/WeeklyMarketWrapCard';
 import { NewsletterSubscribeForm } from '../../components/common/NewsletterSubscribeForm';
+import { InsightCategories } from '../../types';
+import { FeaturedInsightSkeleton, InsightCardsSkeleton, InsightListSkeleton } from '../../components/ui/Skeleton';
 
 export const Insights = () => {
-  const [insights, setInsights] = useState([]);
+  const { data: insights = [], isPending: insightsPending } = useInsights({ publishedOnly: true });
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [page, setPage] = useState(1);
   const itemsPerPage = 6;
 
-  const categories = [
-    'All',
-    'GST',
-    'Tax',
-    'Audit',
-    'Corporate Law',
-    'Strategy',
-    'Startup Advisory',
-    'Regulatory Updates',
-  ];
-
-  useEffect(() => {
-    const fetchInsights = async () => {
-      const all = await api.insights.getAll(true);
-      setInsights(all);
-    };
-    fetchInsights();
-  }, []);
+  const categories = ['All', ...InsightCategories];
 
   const featuredArticle = insights.find((i) => i.featured) || insights[0];
   const dailyTakes = insights.filter((i) => i.isDailyTake);
@@ -115,6 +100,12 @@ export const Insights = () => {
       </div>
 
       {/* Hero Featured Article (Shown when no active filters) */}
+      {insightsPending && selectedCategory === 'All' && !searchQuery && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-8">
+          <FeaturedInsightSkeleton />
+        </section>
+      )}
+
       {featuredArticle && selectedCategory === 'All' && !searchQuery && (
         <section className="max-w-7xl mx-auto px-4 sm:px-8">
           <div className="bg-white rounded-3xl border border-[#e3e1eb] overflow-hidden luxury-card-shadow grid grid-cols-1 lg:grid-cols-12 gap-0 group">
@@ -190,13 +181,17 @@ export const Insights = () => {
           </h3>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {displayedInsights.map((insight) => (
-            <InsightCard key={insight.id} insight={insight} />
-          ))}
-        </div>
+        {insightsPending ? (
+          <InsightCardsSkeleton count={6} />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {displayedInsights.map((insight) => (
+              <InsightCard key={insight.id} insight={insight} />
+            ))}
+          </div>
+        )}
 
-        {filteredInsights.length === 0 && (
+        {!insightsPending && filteredInsights.length === 0 && (
           <div className="text-center py-16 bg-white rounded-2xl border border-dashed border-slate-300">
             <span className="material-symbols-outlined text-4xl text-slate-400">search_off</span>
             <p className="text-sm font-semibold text-[#131b2e] mt-2">No articles match your search criteria.</p>
@@ -228,11 +223,15 @@ export const Insights = () => {
               <span className="material-symbols-outlined text-amber-500">bolt</span>
               <h3 className="font-bold text-xl text-[#131b2e]">Daily Financial Takes</h3>
             </div>
-            <div className="space-y-4">
-              {dailyTakes.map((take) => (
-                <DailyTakeCard key={take.id} insight={take} />
-              ))}
-            </div>
+            {insightsPending ? (
+              <InsightListSkeleton />
+            ) : (
+              <div className="space-y-4">
+                {dailyTakes.map((take) => (
+                  <DailyTakeCard key={take.id} insight={take} />
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Weekly PDF Brief */}

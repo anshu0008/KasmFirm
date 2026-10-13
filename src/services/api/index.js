@@ -4,11 +4,17 @@ import {
   initialSubscribers,
   initialConsultations,
   initialMedia,
-  initialUser,
+  initialStaff,
 } from '../../data/mockData';
 import { supabaseService } from '../supabase/supabaseService';
 import { supabaseClientManager } from '../supabase/supabaseClient';
 import { resendService } from '../resend/resendService';
+import { emailService } from '../email/emailService';
+import {
+  isValidConsultationTransition,
+  normalizeInsight,
+  normalizeNewsletter,
+} from '../../types';
 
 const STORAGE_KEYS = {
   INSIGHTS: 'kasm_insights_v2',
@@ -18,6 +24,15 @@ const STORAGE_KEYS = {
   MEDIA: 'kasm_media_v2',
   USER: 'kasm_auth_user_v2',
 };
+
+const DEMO_MODE =
+  import.meta.env?.DEV && import.meta.env?.VITE_ENABLE_DEMO_MODE === 'true';
+
+function requireDemoMode(operation) {
+  if (!DEMO_MODE) {
+    throw new Error(`${operation} requires a configured Supabase production backend.`);
+  }
+}
 
 // Safe LocalStorage helpers
 function getStored(key, fallback) {
@@ -81,13 +96,14 @@ export const api = {
     },
 
     create: async (payload) => {
+      if (!supabaseClientManager.isConfigured()) requireDemoMode('Creating insights');
       const newId = payload.id || `ins_${Date.now()}`;
-      const itemToSave = {
+      const itemToSave = normalizeInsight({
         ...payload,
         id: newId,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-      };
+      });
 
       if (supabaseClientManager.isConfigured()) {
         try {
@@ -109,6 +125,7 @@ export const api = {
     },
 
     update: async (id, updates) => {
+      if (!supabaseClientManager.isConfigured()) requireDemoMode('Updating insights');
       if (supabaseClientManager.isConfigured()) {
         try {
           const remote = await supabaseService.insights.update(id, updates);
@@ -141,6 +158,7 @@ export const api = {
     },
 
     delete: async (id) => {
+      if (!supabaseClientManager.isConfigured()) requireDemoMode('Deleting insights');
       if (supabaseClientManager.isConfigured()) {
         try {
           await supabaseService.insights.delete(id);
@@ -172,6 +190,7 @@ export const api = {
           console.warn('[API Newsletters] Supabase query fallback:', err.message);
         }
       }
+      requireDemoMode('Reading newsletters');
       return getStored(STORAGE_KEYS.NEWSLETTERS, initialNewsletters);
     },
 
@@ -187,13 +206,14 @@ export const api = {
     },
 
     create: async (payload) => {
+      if (!supabaseClientManager.isConfigured()) requireDemoMode('Creating newsletters');
       const newId = payload.id || `nl_${Date.now()}`;
-      const itemToSave = {
+      const itemToSave = normalizeNewsletter({
         ...payload,
         id: newId,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-      };
+      });
 
       if (supabaseClientManager.isConfigured()) {
         try {
@@ -215,6 +235,7 @@ export const api = {
     },
 
     update: async (id, updates) => {
+      if (!supabaseClientManager.isConfigured()) requireDemoMode('Updating newsletters');
       if (supabaseClientManager.isConfigured()) {
         try {
           const remote = await supabaseService.newsletters.update(id, updates);
@@ -250,19 +271,11 @@ export const api = {
       const newsletter = await api.newsletters.getById(id);
       if (!newsletter) throw new Error('Newsletter not found');
 
-      const subscribers = await api.subscribers.getAll();
-      const activeSubs = subscribers.filter(s => s.status === 'Active');
-
-      // Dispatch via Resend API
-      const broadcastResult = await resendService.broadcastNewsletter(newsletter, activeSubs);
-
-      const updated = await api.newsletters.update(id, {
-        status: 'Sent',
-        sentAt: new Date().toISOString(),
-        recipientCount: activeSubs.length,
-        openRate: Math.floor(Math.random() * 15) + 45,
-        clickRate: Math.floor(Math.random() * 12) + 12,
-      });
+      if (!supabaseClientManager.isConfigured()) {
+        throw new Error('Newsletter broadcasts require Supabase and an authenticated staff session.');
+      }
+      const broadcastResult = await resendService.broadcastNewsletter(newsletter);
+      const updated = await supabaseService.newsletters.getById(id);
 
       return {
         newsletter: updated,
@@ -271,6 +284,7 @@ export const api = {
     },
 
     delete: async (id) => {
+      if (!supabaseClientManager.isConfigured()) requireDemoMode('Deleting newsletters');
       if (supabaseClientManager.isConfigured()) {
         try {
           await supabaseService.newsletters.delete(id);
@@ -292,13 +306,15 @@ export const api = {
         try {
           const remote = await supabaseService.subscribers.getAll();
           if (remote) {
-            setStored(STORAGE_KEYS.SUBSCRIBERS, remote);
+            if (DEMO_MODE) setStored(STORAGE_KEYS.SUBSCRIBERS, remote);
             return remote;
           }
         } catch (err) {
           console.warn('[API Subscribers] Supabase query fallback:', err.message);
+          if (!DEMO_MODE) throw err;
         }
       }
+      requireDemoMode('Reading subscribers');
       return getStored(STORAGE_KEYS.SUBSCRIBERS, initialSubscribers);
     },
 
@@ -314,13 +330,15 @@ export const api = {
             } else {
               list.unshift(remoteRes.subscriber);
             }
-            setStored(STORAGE_KEYS.SUBSCRIBERS, list);
+            if (DEMO_MODE) setStored(STORAGE_KEYS.SUBSCRIBERS, list);
             return remoteRes;
           }
         } catch (err) {
           console.warn('[API Subscribers] Supabase subscribe fallback:', err.message);
+          if (!DEMO_MODE) throw err;
         }
       }
+      requireDemoMode('Subscribing');
 
       const list = getStored(STORAGE_KEYS.SUBSCRIBERS, initialSubscribers);
       const cleanEmail = email.trim().toLowerCase();
@@ -363,7 +381,20 @@ export const api = {
       };
     },
 
+    unsubscribe: async (token) => {
+      if (!token || !supabaseClientManager.isConfigured()) {
+        throw new Error('This unsubscribe link is invalid or unavailable.');
+      }
+      const client = supabaseClientManager.getClient();
+      const { data, error } = await client.functions.invoke('unsubscribe', { body: { token } });
+      if (error || data?.error) {
+        throw new Error(data?.error || error?.message || 'Unable to update newsletter preferences.');
+      }
+      return data;
+    },
+
     toggleStatus: async (id) => {
+      if (!supabaseClientManager.isConfigured()) requireDemoMode('Updating subscribers');
       if (supabaseClientManager.isConfigured()) {
         try {
           const remote = await supabaseService.subscribers.toggleStatus(id);
@@ -372,11 +403,13 @@ export const api = {
             const idx = list.findIndex(s => s.id === id);
             if (idx !== -1) {
               list[idx] = remote;
-              setStored(STORAGE_KEYS.SUBSCRIBERS, list);
+              if (DEMO_MODE) setStored(STORAGE_KEYS.SUBSCRIBERS, list);
             }
             return remote;
           }
-        } catch (err) {}
+        } catch (err) {
+          if (!DEMO_MODE) throw err;
+        }
       }
 
       const list = getStored(STORAGE_KEYS.SUBSCRIBERS, initialSubscribers);
@@ -394,10 +427,13 @@ export const api = {
     },
 
     delete: async (id) => {
+      if (!supabaseClientManager.isConfigured()) requireDemoMode('Deleting subscribers');
       if (supabaseClientManager.isConfigured()) {
         try {
           await supabaseService.subscribers.delete(id);
-        } catch (err) {}
+        } catch (err) {
+          if (!DEMO_MODE) throw err;
+        }
       }
       const list = getStored(STORAGE_KEYS.SUBSCRIBERS, initialSubscribers);
       const filtered = list.filter(s => s.id !== id);
@@ -415,13 +451,15 @@ export const api = {
         try {
           const remote = await supabaseService.consultations.getAll();
           if (remote) {
-            setStored(STORAGE_KEYS.CONSULTATIONS, remote);
+            if (DEMO_MODE) setStored(STORAGE_KEYS.CONSULTATIONS, remote);
             return remote;
           }
         } catch (err) {
           console.warn('[API Consultations] Supabase query fallback:', err.message);
+          if (!DEMO_MODE) throw err;
         }
       }
+      requireDemoMode('Reading consultations');
       return getStored(STORAGE_KEYS.CONSULTATIONS, initialConsultations);
     },
 
@@ -438,14 +476,18 @@ export const api = {
         try {
           const remote = await supabaseService.consultations.submit(itemToSave);
           if (remote) {
-            const list = getStored(STORAGE_KEYS.CONSULTATIONS, initialConsultations);
-            setStored(STORAGE_KEYS.CONSULTATIONS, [remote, ...list]);
+            if (DEMO_MODE) {
+              const list = getStored(STORAGE_KEYS.CONSULTATIONS, initialConsultations);
+              setStored(STORAGE_KEYS.CONSULTATIONS, [remote, ...list]);
+            }
             return remote;
           }
         } catch (err) {
           console.warn('[API Consultations] Supabase submit fallback:', err.message);
+          if (!DEMO_MODE) throw err;
         }
       }
+      requireDemoMode('Submitting consultations');
 
       const list = getStored(STORAGE_KEYS.CONSULTATIONS, initialConsultations);
       const updated = [itemToSave, ...list];
@@ -454,6 +496,12 @@ export const api = {
     },
 
     updateStatus: async (id, status, notes) => {
+      if (!supabaseClientManager.isConfigured()) requireDemoMode('Updating consultations');
+      const current = (await api.consultations.getAll()).find((item) => item.id === id);
+      if (!current) throw new Error('Consultation inquiry not found');
+      if (!isValidConsultationTransition(current.status, status)) {
+        throw new Error(`Invalid consultation transition: ${current.status} → ${status}`);
+      }
       if (supabaseClientManager.isConfigured()) {
         try {
           const remote = await supabaseService.consultations.updateStatus(id, status, notes);
@@ -462,11 +510,13 @@ export const api = {
             const idx = list.findIndex(c => c.id === id);
             if (idx !== -1) {
               list[idx] = remote;
-              setStored(STORAGE_KEYS.CONSULTATIONS, list);
+              if (DEMO_MODE) setStored(STORAGE_KEYS.CONSULTATIONS, list);
             }
             return remote;
           }
-        } catch (err) {}
+        } catch (err) {
+          if (!DEMO_MODE) throw err;
+        }
       }
 
       const list = getStored(STORAGE_KEYS.CONSULTATIONS, initialConsultations);
@@ -483,10 +533,13 @@ export const api = {
     },
 
     delete: async (id) => {
+      if (!supabaseClientManager.isConfigured()) requireDemoMode('Deleting consultations');
       if (supabaseClientManager.isConfigured()) {
         try {
           await supabaseService.consultations.delete(id);
-        } catch (err) {}
+        } catch (err) {
+          if (!DEMO_MODE) throw err;
+        }
       }
       const list = getStored(STORAGE_KEYS.CONSULTATIONS, initialConsultations);
       const filtered = list.filter(c => c.id !== id);
@@ -509,10 +562,12 @@ export const api = {
           }
         } catch (err) {}
       }
+      requireDemoMode('Reading media');
       return getStored(STORAGE_KEYS.MEDIA, initialMedia);
     },
 
     upload: async (title, url, category = 'General', size = '1.2 MB', filePath = null) => {
+      if (!supabaseClientManager.isConfigured()) requireDemoMode('Creating media');
       const newItem = {
         id: `med_${Date.now()}`,
         title,
@@ -541,6 +596,7 @@ export const api = {
     },
 
     uploadFile: async (file, title = '', category = 'Insight Hero') => {
+      if (!supabaseClientManager.isConfigured()) requireDemoMode('Uploading media');
       let finalUrl = '';
       let filePath = null;
 
@@ -571,6 +627,7 @@ export const api = {
     },
 
     delete: async (id) => {
+      if (!supabaseClientManager.isConfigured()) requireDemoMode('Deleting media');
       if (supabaseClientManager.isConfigured()) {
         try {
           await supabaseService.media.delete(id);
@@ -638,7 +695,7 @@ export const api = {
         try {
           const remote = await supabaseService.staff.getAll();
           if (remote && remote.length > 0) {
-            setStored('kasm_staff_members_v2', remote);
+            if (DEMO_MODE) setStored('kasm_staff_members_v3', remote);
             return remote;
           }
         } catch (err) {
@@ -646,22 +703,19 @@ export const api = {
         }
       }
 
-      const defaultStaff = [
-        {
-          id: 'usr_admin_01',
-          email: 'anshuagrawal437@gmail.com',
-          name: 'Anshu Agrawal',
-          role: 'Managing Partner',
-          avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-          status: 'Active',
-          createdAt: '2024-01-15T09:00:00.000Z',
-        },
-      ];
+      requireDemoMode('Reading staff');
+      return getStored('kasm_staff_members_v3', initialStaff);
+    },
 
-      return getStored('kasm_staff_members_v3', defaultStaff);
+    getCurrentProfile: async (authUserId) => {
+      if (!supabaseClientManager.isConfigured()) {
+        throw new Error('Supabase is required for staff profiles.');
+      }
+      return supabaseService.staff.getCurrentProfile(authUserId);
     },
 
     create: async (member) => {
+      if (!supabaseClientManager.isConfigured()) requireDemoMode('Creating staff');
       if (supabaseClientManager.isConfigured()) {
         try {
           const remote = await supabaseService.staff.create(member);
@@ -689,6 +743,7 @@ export const api = {
     },
 
     delete: async (id) => {
+      if (!supabaseClientManager.isConfigured()) requireDemoMode('Deleting staff');
       if (supabaseClientManager.isConfigured()) {
         try {
           await supabaseService.staff.delete(id);
@@ -701,67 +756,39 @@ export const api = {
     },
   },
 
+  notifications: {
+    sendContactInquiry: (payload) => emailService.sendContactInquiry(payload),
+    sendConsultationEmail: (payload) => emailService.sendConsultationEmail(payload),
+  },
+
+  settings: {
+    getEmailConfig: () => emailService.getConfig(),
+    saveEmailConfig: (config) => emailService.saveConfig(config),
+    testEmailDispatch: (email) => emailService.testDispatch(email),
+    getSupabaseConfig: () => supabaseClientManager.getConfig(),
+    saveSupabaseConfig: (config) => supabaseClientManager.saveConfig(config),
+    testSupabaseConnection: (url, anonKey) => supabaseClientManager.testConnection(url, anonKey),
+    getSupabaseSchemaSQL: () => supabaseClientManager.getSupabaseSchemaSQL(),
+    sendResendTestEmail: (email) => resendService.sendTestEmail(email),
+  },
+
   // ==========================================
   // AUTH USER API
   // ==========================================
   auth: {
-    getCurrentUser: () => {
-      const stored = localStorage.getItem(STORAGE_KEYS.USER);
-      if (!stored) return null;
-      try {
-        return JSON.parse(stored);
-      } catch {
-        return null;
-      }
-    },
-
+    isConfigured: () => supabaseClientManager.isConfigured(),
+    getSession: () => supabaseService.auth.getSession(),
+    onAuthStateChange: (callback) => supabaseService.auth.onAuthStateChange(callback),
+    signInWithGoogle: () => supabaseService.auth.signInWithGoogle(),
+    signOut: () => supabaseService.auth.signOut(),
+    getCurrentUser: () => null,
     loginAsDefaultAdmin: () => {
-      const user = { ...initialUser, lastLoginAt: new Date().toISOString() };
-      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
-      return user;
+      throw new Error('Local admin sessions have been removed. Use Supabase Google OAuth.');
     },
-
-    loginWithEmail: async (email, name, requestedRole) => {
-      const cleanEmail = email.trim().toLowerCase();
-      // Check if user exists in staff list
-      const staffList = await api.staff.getAll();
-      const matched = staffList.find(s => s.email.toLowerCase() === cleanEmail);
-
-      let role = requestedRole;
-      if (!role) {
-        if (matched) {
-          role = matched.role;
-        } else if (cleanEmail === 'anshuagrawal437@gmail.com' || cleanEmail.startsWith('admin')) {
-          role = 'Managing Partner';
-        } else if (cleanEmail.includes('nainit') || cleanEmail.includes('rajesh')) {
-          role = 'Senior Partner';
-        } else {
-          role = 'Associate CA';
-        }
-      }
-
-      const user = {
-        id: matched?.id || `usr_${Date.now()}`,
-        googleId: `google_${Date.now()}`,
-        name: name || matched?.name || (cleanEmail === 'anshuagrawal437@gmail.com' ? 'Anshu Agrawal' : 'Authorized Partner'),
-        email: cleanEmail,
-        profileImage: matched?.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-        role,
-        createdAt: matched?.createdAt || new Date().toISOString(),
-        lastLoginAt: new Date().toISOString(),
-      };
-
-      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
-      return user;
+    loginWithEmail: async () => {
+      throw new Error('Simulated staff login has been removed. Use Supabase Google OAuth.');
     },
-
-    setUserSession: (user) => {
-      if (user) {
-        localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
-      } else {
-        localStorage.removeItem(STORAGE_KEYS.USER);
-      }
-    },
+    setUserSession: () => {},
 
     logout: async () => {
       localStorage.removeItem(STORAGE_KEYS.USER);

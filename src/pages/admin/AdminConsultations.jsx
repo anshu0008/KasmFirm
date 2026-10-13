@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Table,
   TableBody,
@@ -17,26 +17,18 @@ import {
   DialogActions,
   Button,
 } from '@mui/material';
-import { api } from '../../services/api';
+import { useConsultations, useUpdateConsultationStatus } from '../../services/query/useApiQueries';
+import { TableSkeleton } from '../../components/ui/Skeleton';
 
 export const AdminConsultations = () => {
-  const [inquiries, setInquiries] = useState([]);
+  const { data: inquiries = [], isPending } = useConsultations();
+  const updateConsultationStatus = useUpdateConsultationStatus();
   const [statusFilter, setStatusFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [selectedInquiry, setSelectedInquiry] = useState(null);
 
-  const loadData = async () => {
-    const data = await api.consultations.getAll();
-    setInquiries(data);
-  };
-
-  useEffect(() => {
-    loadData();
-  }, []);
-
   const handleStatusChange = async (id, newStatus) => {
-    await api.consultations.updateStatus(id, newStatus);
-    loadData();
+    await updateConsultationStatus.mutateAsync({ id, status: newStatus });
   };
 
   const filtered = inquiries.filter((inq) => {
@@ -115,7 +107,9 @@ export const AdminConsultations = () => {
               </TableRow>
             </TableHead>
             <TableBody>
-              {filtered.map((inq) => (
+              {isPending ? (
+                <TableSkeleton rows={6} columns={6} />
+              ) : filtered.map((inq) => (
                 <TableRow key={inq.id} hover>
                   <TableCell>
                     <div className="font-bold text-xs sm:text-sm text-[#131b2e]">{inq.fullName}</div>
@@ -186,7 +180,7 @@ export const AdminConsultations = () => {
                 </TableRow>
               ))}
 
-              {filtered.length === 0 && (
+              {!isPending && filtered.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={6} align="center" className="py-8 text-xs text-slate-400">
                     No consultation inquiries found.

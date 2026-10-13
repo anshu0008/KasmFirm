@@ -2,15 +2,15 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, TextField, MenuItem } from '@mui/material';
 import { initialServices } from '../../data/mockData';
-import { BookConsultationModal } from '../../components/common/BookConsultationModal';
+import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { useConsultationModal } from '../../context/ConsultationModalContext';
 
 export const Services = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBadge, setSelectedBadge] = useState('All');
-  const [consultationModalOpen, setConsultationModalOpen] = useState(false);
-  const [selectedService, setSelectedService] = useState();
+  const { openConsultation } = useConsultationModal();
 
-  const badges = ['All', 'Direct Tax', 'Indirect Tax', 'High Growth', 'Assurance', 'Cross-Border', 'Global Tax', 'NRI Desk', 'Advisory'];
+  const badges = ['All', ...new Set(initialServices.map((service) => service.badge).filter(Boolean))];
 
   const filteredServices = initialServices.filter((srv) => {
     const matchesSearch =
@@ -22,8 +22,7 @@ export const Services = () => {
   });
 
   const handleBook = (title) => {
-    setSelectedService(title);
-    setConsultationModalOpen(true);
+    openConsultation(title);
   };
 
   return (
@@ -54,7 +53,7 @@ export const Services = () => {
                 slotProps={{
                   input: {
                     startAdornment: (
-                      <span className="material-symbols-outlined text-slate-400 mr-2 text-lg">search</span>
+                      <span className="material-symbols-outlined icon-inline text-slate-400 mr-2" aria-hidden="true">search</span>
                     ),
                   },
                 }}
@@ -86,14 +85,15 @@ export const Services = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {filteredServices.map((service) => (
-            <div
+            <SurfaceCard
+              as="article"
               key={service.id}
-              className="bg-white rounded-2xl border border-[#e3e1eb] p-6 sm:p-8 luxury-card-shadow luxury-card-shadow-hover transition-all duration-300 flex flex-col justify-between group"
+              className="p-6 sm:p-8 h-full flex flex-col justify-between transition-[border-color,box-shadow] duration-200 hover:border-[#b6b8c9] hover:shadow-[0_6px_16px_rgba(15,23,42,0.06)]"
             >
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <div className="w-12 h-12 rounded-xl bg-[#dae2fd] text-[#00288e] flex items-center justify-center group-hover:bg-[#00288e] group-hover:text-white transition-colors">
-                    <span className="material-symbols-outlined text-2xl">{service.iconName}</span>
+                  <div className="w-12 h-12 rounded-xl bg-[#dae2fd] text-[#00288e] flex items-center justify-center">
+                    <span className="material-symbols-outlined icon-action" aria-hidden="true">{service.iconName}</span>
                   </div>
                   {service.badge && (
                     <span className="text-[11px] font-bold uppercase tracking-wider bg-[#f4f2fc] text-[#565e74] px-2.5 py-1 rounded">
@@ -102,7 +102,7 @@ export const Services = () => {
                   )}
                 </div>
 
-                <h3 className="text-xl font-bold text-[#131b2e] mb-2 group-hover:text-[#00288e] transition-colors">
+                <h3 className="text-xl font-bold text-[#131b2e] mb-2">
                   <Link to={`/services/${service.slug}`}>
                     {service.title}
                   </Link>
@@ -117,7 +117,7 @@ export const Services = () => {
                   </div>
                   {service.deliverables.slice(0, 3).map((item, idx) => (
                     <div key={idx} className="flex items-start gap-2 text-xs text-[#444653]">
-                      <span className="material-symbols-outlined text-xs text-emerald-600 mt-0.5">check_circle</span>
+                      <span className="material-symbols-outlined icon-inline text-emerald-600 mt-0.5" aria-hidden="true">check_circle</span>
                       <span>{item}</span>
                     </div>
                   ))}
@@ -129,7 +129,7 @@ export const Services = () => {
                   to={`/services/${service.slug}`}
                   className="text-xs font-bold text-[#00288e] hover:text-[#1e40af] flex items-center gap-1"
                 >
-                  Deep Dive <span className="material-symbols-outlined text-xs">arrow_forward</span>
+                  Deep Dive <span className="material-symbols-outlined icon-inline" aria-hidden="true">arrow_forward</span>
                 </Link>
                 <Button
                   size="small"
@@ -140,7 +140,7 @@ export const Services = () => {
                   Book Advisory
                 </Button>
               </div>
-            </div>
+            </SurfaceCard>
           ))}
         </div>
 
@@ -165,12 +165,6 @@ export const Services = () => {
         )}
       </section>
 
-      {/* Global Consultation Modal */}
-      <BookConsultationModal
-        open={consultationModalOpen}
-        onClose={() => setConsultationModalOpen(false)}
-        preselectedService={selectedService}
-      />
     </div>
   );
 };

@@ -1,9 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { SurfaceCard } from '../ui/SurfaceCard';
 
 export const InsightCard = ({ insight }) => {
   return (
-    <article className="bg-white rounded-2xl border border-[#e3e1eb] overflow-hidden luxury-card-shadow luxury-card-shadow-hover transition-all duration-300 flex flex-col group">
+    <SurfaceCard
+      as="article"
+      variant="interactive"
+      className="overflow-hidden transition-all duration-300 flex flex-col group"
+    >
       {/* Image Header */}
       <Link to={`/insights/${insight.slug}`} className="block relative aspect-[16/9] overflow-hidden bg-slate-100">
         <img
@@ -80,6 +85,6 @@ export const InsightCard = ({ insight }) => {
           </Link>
         </div>
       </div>
-    </article>
+    </SurfaceCard>
   );
 };

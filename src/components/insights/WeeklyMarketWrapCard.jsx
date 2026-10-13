@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Button, Dialog } from '@mui/material';
+import { weeklyMarketWrap } from '../../data/mockData';
 
 export const WeeklyMarketWrapCard = () => {
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -19,25 +20,19 @@ export const WeeklyMarketWrapCard = () => {
           </div>
 
           <h3 className="text-xl font-bold text-white tracking-tight mb-2">
-            Weekly Market Wrap & Statutory Summary
+            {weeklyMarketWrap.title}
           </h3>
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-6">
-            A high-yield 4-page briefing on benchmark rate trends, CBDT administrative circulars, SEBI corporate governance directives, and foreign investment flows.
+            {weeklyMarketWrap.description}
           </p>
 
           <div className="space-y-2 mb-6">
-            <div className="flex items-center gap-2 text-xs text-slate-300">
-              <span className="material-symbols-outlined text-sm text-[#D4AF37]">check_circle</span>
-              <span>Direct Tax Scrutiny Trends & Appellate Rulings</span>
-            </div>
-            <div className="flex items-center gap-2 text-xs text-slate-300">
-              <span className="material-symbols-outlined text-sm text-[#D4AF37]">check_circle</span>
-              <span>GST 2B ITC Disallowance Warnings & Remediation</span>
-            </div>
-            <div className="flex items-center gap-2 text-xs text-slate-300">
-              <span className="material-symbols-outlined text-sm text-[#D4AF37]">check_circle</span>
-              <span>RBI FIRMS & Outward Remittance Reminders</span>
-            </div>
+            {weeklyMarketWrap.highlights.map((highlight) => (
+              <div key={highlight} className="flex items-center gap-2 text-xs text-slate-300">
+                <span className="material-symbols-outlined text-sm text-[#D4AF37]">check_circle</span>
+                <span>{highlight}</span>
+              </div>
+            ))}
           </div>
         </div>
 
@@ -45,9 +40,17 @@ export const WeeklyMarketWrapCard = () => {
           <Button
             variant="contained"
             fullWidth
+            disableElevation
             onClick={() => setPreviewOpen(true)}
-            className="bg-[#D4AF37] hover:bg-[#c49f2b] text-[#131b2e] font-bold text-xs py-2.5 rounded-lg shadow"
             startIcon={<span className="material-symbols-outlined text-sm">visibility</span>}
+            sx={{
+              bgcolor: '#D4AF37',
+              color: '#131b2e',
+              fontWeight: 700,
+              fontSize: '0.75rem',
+              py: 1.25,
+              '&:hover': { bgcolor: '#c49f2b' },
+            }}
           >
             Preview Document
           </Button>
@@ -55,19 +58,27 @@ export const WeeklyMarketWrapCard = () => {
             variant="outlined"
             fullWidth
             onClick={() => {
-              // Simulate PDF download
               const element = document.createElement('a');
-              const file = new Blob([
-                `KASM & CO. CHARTERED ACCOUNTANTS\nWEEKLY FINANCIAL INTELLIGENCE WRAP\nIssue #42 - Q3 Financial Year\n\n1. DIRECT TAX & LITIGATION\n- Scrutiny notices under Section 143(2) now prioritize automated risk matrices...\n\n2. GST & INDIRECT TAX\n- Mandatory 2B reconciliation limits non-reconciled credit to zero...\n\n3. FEMA & CROSS BORDER\n- Advance filing on FIRMS portal mandatory within 30 days.\n\nConfidential & Proprietary to KASM & Co. Clients.`
-              ], { type: 'text/plain' });
+              const file = new Blob([weeklyMarketWrap.downloadContent], { type: 'text/plain' });
               element.href = URL.createObjectURL(file);
-              element.download = 'KASM-Weekly-Market-Wrap.txt';
+              element.download = weeklyMarketWrap.downloadFileName;
               document.body.appendChild(element);
               element.click();
               document.body.removeChild(element);
             }}
-            className="border-slate-600 text-slate-200 hover:bg-slate-800 font-bold text-xs py-2.5 rounded-lg"
             startIcon={<span className="material-symbols-outlined text-sm">download</span>}
+            sx={{
+              color: '#f8fafc',
+              borderColor: 'rgba(248, 250, 252, 0.55)',
+              fontWeight: 700,
+              fontSize: '0.75rem',
+              py: 1.25,
+              '&:hover': {
+                color: '#ffffff',
+                borderColor: '#ffffff',
+                bgcolor: 'rgba(255, 255, 255, 0.08)',
+              },
+            }}
           >
             Download Brief
           </Button>
@@ -106,29 +117,18 @@ export const WeeklyMarketWrapCard = () => {
           </div>
 
           <div className="bg-white p-6 rounded-xl border border-[#e3e1eb] shadow-sm space-y-6 text-sm text-[#444653] leading-relaxed max-h-[60vh] overflow-y-auto">
-            <div className="border-b border-slate-100 pb-4">
-              <span className="text-[10px] font-bold text-[#00288e] uppercase tracking-wider">Chapter 01</span>
-              <h5 className="font-bold text-[#131b2e] text-base mt-1">Direct Tax & Scrutiny Advisory</h5>
-              <p className="text-xs mt-1">
-                The Central Board of Direct Taxes (CBDT) has published automated risk parameters for the upcoming faceless assessment cycle. Entities reporting substantial variations in gross profit margins without proportional turnover increases will be prioritized for digital inquiry.
-              </p>
-            </div>
-
-            <div className="border-b border-slate-100 pb-4">
-              <span className="text-[10px] font-bold text-[#00288e] uppercase tracking-wider">Chapter 02</span>
-              <h5 className="font-bold text-[#131b2e] text-base mt-1">GST Input Tax Credit Protocols</h5>
-              <p className="text-xs mt-1">
-                Taxpayers must reconcile supplier filings prior to the 20th of every month. Payments to vendors failing to file GSTR-1 should be conditionally paused to protect enterprise working capital from Rule 88C demand notices.
-              </p>
-            </div>
-
-            <div>
-              <span className="text-[10px] font-bold text-[#00288e] uppercase tracking-wider">Chapter 03</span>
-              <h5 className="font-bold text-[#131b2e] text-base mt-1">FEMA & Single Master Form Timeline</h5>
-              <p className="text-xs mt-1">
-                Foreign direct investments into Indian private companies require Form FC-GPR submission on the RBI FIRMS portal within 30 days of share allotment. Delays trigger automatic Late Submission Fee (LSF) calculation.
-              </p>
-            </div>
+            {weeklyMarketWrap.chapters.map((chapter, index) => (
+              <div
+                key={chapter.number}
+                className={index < weeklyMarketWrap.chapters.length - 1 ? 'border-b border-slate-100 pb-4' : ''}
+              >
+                <span className="text-[10px] font-bold text-[#00288e] uppercase tracking-wider">
+                  Chapter {chapter.number}
+                </span>
+                <h5 className="font-bold text-[#131b2e] text-base mt-1">{chapter.title}</h5>
+                <p className="text-xs mt-1">{chapter.content}</p>
+              </div>
+            ))}
           </div>
 
           <div className="mt-6 flex justify-end gap-3">

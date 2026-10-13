@@ -1,9 +1,22 @@
 import React, { useState } from 'react';
 import { TextField, Button, Alert, CircularProgress } from '@mui/material';
-import { emailService } from '../../services/email/emailService';
 import { api } from '../../services/api';
+import { offices } from '../../data/mockData';
+import { SurfaceCard } from '../../components/ui/SurfaceCard';
 import { validateEmailFormat, verifyClientEmailAsync } from '../../utils/emailValidator';
 import confetti from 'canvas-confetti';
+
+const Field = ({ id, label, required, children }) => (
+  <div className="space-y-1.5 min-w-0">
+    <label htmlFor={id} className="block text-xs font-semibold text-[#131b2e]">
+      {label}
+      {required && <span className="text-rose-600 ml-0.5" aria-hidden="true">*</span>}
+    </label>
+    {children}
+  </div>
+);
+
+const helperClass = '!mx-0 !mt-1 text-[11px] font-medium';
 
 export const Contact = () => {
   const [formData, setFormData] = useState({
@@ -18,8 +31,12 @@ export const Contact = () => {
   const [emailStatus, setEmailStatus] = useState({
     checked: false,
     isValid: false,
-    verifying: false,
     error: null,
+  });
+  const [fieldErrors, setFieldErrors] = useState({
+    name: '',
+    email: '',
+    message: '',
   });
 
   const [loading, setLoading] = useState(false);
@@ -28,69 +45,78 @@ export const Contact = () => {
   const [resultMessage, setResultMessage] = useState('');
   const [error, setError] = useState(null);
 
-  // Real-time / on-blur validation
-  const handleEmailBlur = () => {
-    if (!formData.email) {
-      setEmailStatus({ checked: false, isValid: false, verifying: false, error: null });
-      return;
+  const applyEmailCheck = (value) => {
+    if (!value.trim()) {
+      setEmailStatus({ checked: false, isValid: false, error: null });
+      return 'Enter your email address.';
     }
-    const val = validateEmailFormat(formData.email);
+    const check = validateEmailFormat(value);
     setEmailStatus({
       checked: true,
-      isValid: val.isValid,
-      verifying: false,
-      error: val.error,
+      isValid: check.isValid,
+      error: check.error,
     });
+    return check.isValid ? '' : (check.error || 'Enter a valid email address.');
+  };
+
+  const handleEmailBlur = () => {
+    if (!formData.email.trim()) {
+      setEmailStatus({ checked: false, isValid: false, error: null });
+      return;
+    }
+    const message = applyEmailCheck(formData.email);
+    if (fieldErrors.email || message) {
+      setFieldErrors((current) => ({ ...current, email: message }));
+    }
   };
 
   const handleEmailChange = (e) => {
-    const val = e.target.value;
-    setFormData({ ...formData, email: val });
-    if (emailStatus.checked || emailStatus.error) {
-      const check = validateEmailFormat(val);
-      setEmailStatus({
-        checked: true,
-        isValid: check.isValid,
-        verifying: false,
-        error: check.error,
-      });
+    const email = e.target.value;
+    setFormData((current) => ({ ...current, email }));
+    if (emailStatus.checked || fieldErrors.email) {
+      const message = applyEmailCheck(email);
+      setFieldErrors((current) => ({ ...current, email: message }));
     }
+  };
+
+  const focusField = (id) => {
+    document.getElementById(id)?.focus();
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name || !formData.email || !formData.message) {
-      setError('Please fill in your Name, Email, and Message.');
-      return;
-    }
+    const nextErrors = {
+      name: formData.name.trim() ? '' : 'Enter your name.',
+      email: formData.email.trim() ? applyEmailCheck(formData.email) : 'Enter your email address.',
+      message: formData.message.trim() ? '' : 'Tell us how we can help.',
+    };
+    setFieldErrors(nextErrors);
+    setError(null);
 
-    // 1. Initial format check
-    const formatCheck = validateEmailFormat(formData.email);
-    if (!formatCheck.isValid) {
-      setError(formatCheck.error || 'Please enter a valid client email address.');
-      setEmailStatus({ checked: true, isValid: false, verifying: false, error: formatCheck.error });
+    if (nextErrors.name || nextErrors.email || nextErrors.message) {
+      if (nextErrors.name) focusField('contact-name');
+      else if (nextErrors.email) focusField('contact-email');
+      else focusField('contact-message');
       return;
     }
 
     setLoading(true);
     setLoadingStage('verifying');
-    setError(null);
-    setEmailStatus((prev) => ({ ...prev, verifying: true }));
 
     try {
-      // 2. Perform verification with circular loader
       const verification = await verifyClientEmailAsync(formData.email);
       setEmailStatus({
         checked: true,
         isValid: verification.isValid,
-        verifying: false,
         error: verification.error,
       });
 
       if (!verification.isValid) {
-        setError(verification.error || 'Email verification failed. Please enter a valid corporate or personal email.');
+        const message = verification.error || 'Email verification failed. Please check the address entered.';
+        setFieldErrors((current) => ({ ...current, email: message }));
         setLoading(false);
         setLoadingStage('');
+        focusField('contact-email');
         return;
       }
 
@@ -107,7 +133,7 @@ export const Contact = () => {
       });
 
       // 4. Dispatch EmailJS notification to firm
-      const res = await emailService.sendContactInquiry({
+      const res = await api.notifications.sendContactInquiry({
         name: formData.name,
         email: verification.cleanEmail,
         phone: formData.phone,
@@ -129,32 +155,7 @@ export const Contact = () => {
     }
   };
 
-  const offices = [
-    {
-      city: 'Andheri West (Corporate Headquarters)',
-      address: '402, Lotus Corporate Park, Off Western Express Highway, Andheri (East), Mumbai, Maharashtra 400063',
-      phone: '+91 (022) 4890-0123',
-      email: 'mumbai@kasmco.in',
-      hours: 'Mon – Fri: 9:30 AM – 6:30 PM | Sat: 10:00 AM – 2:00 PM',
-      icon: 'corporate_fare',
-    },
-    {
-      city: 'Vashi, Navi Mumbai (Direct Tax & Audit Wing)',
-      address: '704, Real Tech Park, Sector 30A, Vashi, Navi Mumbai, Maharashtra 400703',
-      phone: '+91 (022) 2781-4560',
-      email: 'vashi@kasmco.in',
-      hours: 'Mon – Fri: 9:30 AM – 6:30 PM',
-      icon: 'account_balance',
-    },
-    {
-      city: 'Thane (SME & Corporate Law Practice)',
-      address: 'B-301, Road No. 16, Wagle Industrial Estate, Thane (West), Maharashtra 400604',
-      phone: '+91 (022) 2582-8990',
-      email: 'thane@kasmco.in',
-      hours: 'Mon – Fri: 9:30 AM – 6:30 PM',
-      icon: 'domain',
-    },
-  ];
+  const emailInvalid = emailStatus.checked && !emailStatus.isValid;
 
   return (
     <div className="pb-20 space-y-16">
@@ -177,18 +178,36 @@ export const Contact = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
           {/* Left Col: Contact Form */}
-          <div className="lg:col-span-7 bg-white p-8 sm:p-10 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-6">
-            <div>
-              <h2 className="text-2xl font-bold text-[#131b2e]">Send a Direct Inquiry</h2>
-              <p className="text-xs text-[#565e74] mt-1">
-                Our engagement team reviews all inquiries within 24 business hours.
-              </p>
+          <SurfaceCard as="section" className="lg:col-span-7 p-6 sm:p-8 lg:p-10">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-[#dae2fd] text-[#00288e] flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined" aria-hidden="true">forum</span>
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-2xl font-bold text-[#131b2e] tracking-tight">Send a Direct Inquiry</h2>
+                <p className="text-sm text-[#565e74] mt-1 leading-relaxed">
+                  A partner reviews every message within one business day.
+                </p>
+              </div>
             </div>
 
-            {error && <Alert severity="error">{error}</Alert>}
+            <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {[
+                ['schedule', '24-hour review'],
+                ['lock', 'Kept confidential'],
+                ['support_agent', 'Partner-led reply'],
+              ].map(([icon, label]) => (
+                <div key={label} className="flex items-center gap-2 rounded-xl bg-[#f4f2fc] border border-[#e3e1eb] px-3 py-2.5">
+                  <span className="material-symbols-outlined text-[#00288e] text-lg" aria-hidden="true">{icon}</span>
+                  <span className="text-xs font-semibold text-[#131b2e]">{label}</span>
+                </div>
+              ))}
+            </div>
+
+            {error && <Alert severity="error" className="!mt-6">{error}</Alert>}
 
             {success ? (
-              <div className="p-8 bg-emerald-50 border border-emerald-200 rounded-2xl text-center space-y-4">
+              <div className="mt-6 p-8 bg-emerald-50 border border-emerald-200 rounded-2xl text-center space-y-4">
                 <span className="material-symbols-outlined text-4xl text-emerald-600">mark_email_read</span>
                 <h3 className="text-xl font-bold text-emerald-900">Message Delivered Successfully</h3>
                 <p className="text-xs text-emerald-700 max-w-md mx-auto leading-relaxed">
@@ -202,7 +221,8 @@ export const Contact = () => {
                     onClick={() => {
                       setSuccess(false);
                       setFormData({ name: '', email: '', phone: '', company: '', subject: 'General Advisory Inquiry', message: '' });
-                      setEmailStatus({ checked: false, isValid: false, verifying: false, error: null });
+                      setEmailStatus({ checked: false, isValid: false, error: null });
+                      setFieldErrors({ name: '', email: '', message: '' });
                     }}
                     className="border-emerald-700 text-emerald-800 text-xs font-bold"
                   >
@@ -211,115 +231,159 @@ export const Contact = () => {
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <TextField
-                    id="contact-name"
-                    label="Your Name *"
-                    fullWidth
-                    size="small"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    required
-                  />
-                  <div className="relative">
+              <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3.5 items-start">
+                  <Field id="contact-name" label="Your name" required>
+                    <TextField
+                      id="contact-name"
+                      className="no-label"
+                      fullWidth
+                      size="small"
+                      autoComplete="name"
+                      placeholder="e.g. Vikram Mehta"
+                      value={formData.name}
+                      onChange={(e) => {
+                        const name = e.target.value;
+                        setFormData((current) => ({ ...current, name }));
+                        if (fieldErrors.name) {
+                          setFieldErrors((current) => ({
+                            ...current,
+                            name: name.trim() ? '' : 'Enter your name.',
+                          }));
+                        }
+                      }}
+                      error={Boolean(fieldErrors.name)}
+                      helperText={fieldErrors.name || undefined}
+                      slotProps={{
+                        formHelperText: { className: helperClass },
+                      }}
+                      required
+                    />
+                  </Field>
+                  <Field id="contact-email" label="Official email" required>
                     <TextField
                       id="contact-email"
-                      label="Official Email Address *"
+                      className="no-label"
                       type="email"
                       fullWidth
                       size="small"
+                      autoComplete="email"
+                      placeholder="vikram@company.com"
                       value={formData.email}
                       onChange={handleEmailChange}
                       onBlur={handleEmailBlur}
-                      error={emailStatus.checked && !emailStatus.isValid}
+                      error={emailInvalid || Boolean(fieldErrors.email)}
                       helperText={
-                        emailStatus.checked
-                          ? emailStatus.isValid
-                            ? '✓ Verified valid email format'
-                            : emailStatus.error
-                          : ''
+                        fieldErrors.email
+                        || (emailInvalid ? emailStatus.error : undefined)
+                        || (emailStatus.checked && emailStatus.isValid ? 'Valid email format' : undefined)
                       }
                       slotProps={{
                         formHelperText: {
-                          className: emailStatus.isValid ? '!text-emerald-600 font-medium' : '!text-rose-600 font-medium',
+                          className: `${helperClass} ${
+                            emailStatus.checked && emailStatus.isValid && !fieldErrors.email ? '!text-emerald-700' : ''
+                          }`,
                         },
                         input: {
                           endAdornment: emailStatus.checked && formData.email && (
-                            <span className="flex items-center">
-                              {emailStatus.isValid ? (
-                                <span className="material-symbols-outlined text-emerald-500 text-lg" title="Valid email format">
-                                  check_circle
-                                </span>
-                              ) : (
-                                <span className="material-symbols-outlined text-rose-500 text-lg" title={emailStatus.error}>
-                                  cancel
-                                </span>
-                              )}
+                            <span
+                              className={`material-symbols-outlined icon-inline ${emailStatus.isValid ? 'text-emerald-600' : 'text-rose-700'}`}
+                              aria-hidden="true"
+                            >
+                              {emailStatus.isValid ? 'check_circle' : 'cancel'}
                             </span>
                           ),
                         },
                       }}
                       required
                     />
-                  </div>
+                  </Field>
+                  <Field id="contact-phone" label="Phone number">
+                    <TextField
+                      id="contact-phone"
+                      className="no-label"
+                      type="tel"
+                      fullWidth
+                      size="small"
+                      autoComplete="tel"
+                      placeholder="+91 98200 00000"
+                      value={formData.phone}
+                      onChange={(e) => setFormData((current) => ({ ...current, phone: e.target.value }))}
+                    />
+                  </Field>
+                  <Field id="contact-company" label="Company">
+                    <TextField
+                      id="contact-company"
+                      className="no-label"
+                      fullWidth
+                      size="small"
+                      autoComplete="organization"
+                      placeholder="e.g. Apex Technologies LLP"
+                      value={formData.company}
+                      onChange={(e) => setFormData((current) => ({ ...current, company: e.target.value }))}
+                    />
+                  </Field>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <TextField
-                    id="contact-phone"
-                    label="Phone Number"
-                    fullWidth
-                    size="small"
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  />
+                <Field id="contact-subject" label="Subject">
                   <TextField
                     id="contact-subject"
-                    label="Subject / Topic"
+                    className="no-label"
                     fullWidth
                     size="small"
                     value={formData.subject}
-                    onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                    onChange={(e) => setFormData((current) => ({ ...current, subject: e.target.value }))}
                   />
+                </Field>
+
+                <Field id="contact-message" label="How can we help?" required>
+                  <TextField
+                    id="contact-message"
+                    className="no-label"
+                    multiline
+                    minRows={4}
+                    fullWidth
+                    size="small"
+                    placeholder="Share the filing, notice, or advisory question you want reviewed."
+                    value={formData.message}
+                    onChange={(e) => {
+                      const message = e.target.value;
+                      setFormData((current) => ({ ...current, message }));
+                      if (fieldErrors.message) {
+                        setFieldErrors((current) => ({
+                          ...current,
+                          message: message.trim() ? '' : 'Tell us how we can help.',
+                        }));
+                      }
+                    }}
+                    error={Boolean(fieldErrors.message)}
+                    helperText={fieldErrors.message || undefined}
+                    slotProps={{
+                      formHelperText: { className: helperClass },
+                    }}
+                    required
+                  />
+                </Field>
+
+                <div className="pt-1 flex sm:justify-end">
+                  <Button
+                    id="contact-submit-btn"
+                    type="submit"
+                    variant="contained"
+                    disabled={loading}
+                    className="w-full sm:w-auto bg-[#00288e] hover:bg-[#1e40af] text-white px-6 py-3 rounded-lg font-bold shadow"
+                    startIcon={loading
+                      ? <CircularProgress size={16} color="inherit" />
+                      : <span className="material-symbols-outlined text-lg">send</span>}
+                  >
+                    {loading
+                      ? (loadingStage === 'verifying' ? 'Verifying email…' : 'Sending inquiry…')
+                      : 'Submit inquiry'}
+                  </Button>
                 </div>
-
-                <TextField
-                  id="contact-message"
-                  label="Message / Requirements *"
-                  multiline
-                  rows={4}
-                  fullWidth
-                  size="small"
-                  value={formData.message}
-                  onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                  required
-                />
-
-                <Button
-                  id="contact-submit-btn"
-                  type="submit"
-                  variant="contained"
-                  disabled={loading}
-                  fullWidth
-                  className="bg-[#00288e] hover:bg-[#1e40af] text-white py-3 rounded-lg font-bold shadow transition-all flex items-center justify-center gap-2"
-                >
-                  {loading ? (
-                    <div className="flex items-center gap-2">
-                      <CircularProgress size={18} color="inherit" />
-                      <span>
-                        {loadingStage === 'verifying'
-                          ? 'Verifying client email...'
-                          : 'Submitting inquiry...'}
-                      </span>
-                    </div>
-                  ) : (
-                    'Submit Inquiry'
-                  )}
-                </Button>
               </form>
             )}
-          </div>
+          </SurfaceCard>
 
           {/* Right Col: Office Locations Details */}
           <div className="lg:col-span-5 space-y-6">
@@ -329,10 +393,11 @@ export const Contact = () => {
             </h3>
 
             <div className="space-y-4">
-              {offices.map((off, index) => (
-                <div
-                  key={index}
-                  className="bg-white p-6 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-3"
+              {offices.map((off) => (
+                <SurfaceCard
+                  as="article"
+                  key={off.id}
+                  className="p-6 space-y-3"
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-lg bg-[#dae2fd] text-[#00288e] flex items-center justify-center">
@@ -355,7 +420,7 @@ export const Contact = () => {
                       {off.email}
                     </a>
                   </div>
-                </div>
+                </SurfaceCard>
               ))}
             </div>
           </div>

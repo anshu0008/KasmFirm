@@ -8,17 +8,13 @@ import {
   Divider,
   CircularProgress,
   Alert,
-  Tooltip,
   MenuItem,
 } from '@mui/material';
 import { useAuth } from '../../context/AuthContext';
-import { emailService } from '../../services/email/emailService';
-import { supabaseClientManager } from '../../services/supabase/supabaseClient';
-import { resendService } from '../../services/resend/resendService';
 import { api } from '../../services/api';
 import { validateEmailFormat } from '../../utils/emailValidator';
 import { UserRoles, PermissionModules, DefaultRolePermissions } from '../../types';
-import { Switch, FormControlLabel } from '@mui/material';
+import { Switch } from '@mui/material';
 
 export const AdminSettings = () => {
   const {
@@ -56,13 +52,8 @@ export const AdminSettings = () => {
   const [syncResult, setSyncResult] = useState(null);
   const [sqlCopied, setSqlCopied] = useState(false);
 
-  // Resend API Configuration State
-  const [resendConfig, setResendConfig] = useState({
-    apiKey: '',
-    fromEmail: 'KASM Briefings <newsletter@kasmco.in>',
-  });
   const [resendTesting, setResendTesting] = useState(false);
-  const [resendTestEmail, setResendTestEmail] = useState(user?.email || 'anshuagrawal437@gmail.com');
+  const [resendTestEmail, setResendTestEmail] = useState(user?.email || '');
   const [resendTestResult, setResendTestResult] = useState(null);
 
   // EmailJS Configuration State
@@ -74,28 +65,25 @@ export const AdminSettings = () => {
   });
 
   // Diagnostic Test State for EmailJS
-  const [testEmail, setTestEmail] = useState(user?.email || 'anshuagrawal437@gmail.com');
+  const [testEmail, setTestEmail] = useState(user?.email || '');
   const [testLoading, setTestLoading] = useState(false);
   const [testResult, setTestResult] = useState(null);
 
   useEffect(() => {
     // Load EmailJS config
-    setEmailConfig(emailService.getConfig());
+    setEmailConfig(api.settings.getEmailConfig());
     // Load Supabase config
-    setSupabaseConfig(supabaseClientManager.getConfig());
-    // Load Resend config
-    setResendConfig(resendService.getConfig());
-
+    setSupabaseConfig(api.settings.getSupabaseConfig());
     // Auto-ping Supabase if configured
-    if (supabaseClientManager.isConfigured()) {
-      supabaseClientManager.testConnection().then(setSupabaseStatus);
+    if (api.auth.isConfigured()) {
+      api.settings.testSupabaseConnection().then(setSupabaseStatus);
     }
   }, []);
 
   // Supabase actions
   const handleSaveSupabaseConfig = (e) => {
     e.preventDefault();
-    supabaseClientManager.saveConfig(supabaseConfig);
+    api.settings.saveSupabaseConfig(supabaseConfig);
     setToast('Supabase connection settings saved.');
     handleTestSupabase();
   };
@@ -104,7 +92,7 @@ export const AdminSettings = () => {
     setSupabaseTesting(true);
     setSupabaseStatus(null);
     try {
-      const res = await supabaseClientManager.testConnection(supabaseConfig.url, supabaseConfig.anonKey);
+      const res = await api.settings.testSupabaseConnection(supabaseConfig.url, supabaseConfig.anonKey);
       setSupabaseStatus(res);
     } catch (err) {
       setSupabaseStatus({ success: false, message: err.message });
@@ -114,7 +102,7 @@ export const AdminSettings = () => {
   };
 
   const handleCopySchemaSQL = () => {
-    const sql = supabaseClientManager.getSupabaseSchemaSQL();
+    const sql = api.settings.getSupabaseSchemaSQL();
     navigator.clipboard.writeText(sql);
     setSqlCopied(true);
     setToast('PostgreSQL SQL Schema copied to clipboard! Paste into Supabase SQL Editor.');
@@ -141,19 +129,12 @@ export const AdminSettings = () => {
     }
   };
 
-  // Resend actions
-  const handleSaveResendConfig = (e) => {
-    e.preventDefault();
-    resendService.saveConfig(resendConfig);
-    setToast('Resend email API settings saved.');
-  };
-
   const handleTestResend = async (e) => {
     e.preventDefault();
     setResendTesting(true);
     setResendTestResult(null);
     try {
-      const res = await resendService.sendTestEmail(resendTestEmail);
+      const res = await api.settings.sendResendTestEmail(resendTestEmail);
       setResendTestResult(res);
     } catch (err) {
       setResendTestResult({ success: false, message: err.message });
@@ -163,7 +144,7 @@ export const AdminSettings = () => {
   };
 
   // Whitelist actions
-  const handleAddEmail = (e) => {
+  const _handleAddEmail = (e) => {
     e.preventDefault();
     const check = validateEmailFormat(newEmail);
     if (!check.isValid) {
@@ -182,9 +163,9 @@ export const AdminSettings = () => {
     setToast(`Added ${clean} to authorized whitelist`);
   };
 
-  const handleRemoveEmail = (target) => {
-    if (target === 'anshuagrawal437@gmail.com') {
-      setToast('Cannot remove primary Managing Partner address.');
+  const _handleRemoveEmail = (target) => {
+    if (target === user?.email) {
+      setToast('You cannot remove your own active staff address.');
       return;
     }
     const updated = emailList.filter((e) => e !== target);
@@ -196,7 +177,7 @@ export const AdminSettings = () => {
   // EmailJS actions
   const handleSaveEmailConfig = (e) => {
     e.preventDefault();
-    emailService.saveConfig(emailConfig);
+    api.settings.saveEmailConfig(emailConfig);
     setToast('EmailJS gateway settings saved successfully.');
   };
 
@@ -212,7 +193,7 @@ export const AdminSettings = () => {
     setTestResult(null);
 
     try {
-      const res = await emailService.testDispatch(check.cleanEmail);
+      const res = await api.settings.testEmailDispatch(check.cleanEmail);
       setTestResult(res);
     } catch (err) {
       setTestResult({
@@ -330,7 +311,7 @@ export const AdminSettings = () => {
                 id="sync-local-to-supabase-btn"
                 type="button"
                 variant="outlined"
-                disabled={syncingData || !supabaseClientManager.isConfigured()}
+                disabled={syncingData || !api.auth.isConfigured()}
                 onClick={handleSyncToSupabase}
                 className="border-emerald-600 text-emerald-700 text-xs font-bold py-1.5 px-3 rounded-lg hover:bg-emerald-50"
               >
@@ -413,54 +394,13 @@ export const AdminSettings = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span
-              className={`w-2.5 h-2.5 rounded-full ${
-                resendConfig.apiKey ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
-              }`}
-            />
-            <span className="text-xs font-bold text-[#131b2e]">
-              {resendConfig.apiKey ? 'Resend Configured' : 'Preview Simulator Mode'}
-            </span>
-          </div>
+          <Chip label="Server-managed" color="success" size="small" />
         </div>
 
-        <form onSubmit={handleSaveResendConfig} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <TextField
-              id="settings-resend-api-key"
-              label="Resend API Key"
-              size="small"
-              fullWidth
-              type="password"
-              value={resendConfig.apiKey}
-              onChange={(e) => setResendConfig({ ...resendConfig, apiKey: e.target.value })}
-              placeholder="re_123456789_abcdef..."
-              helperText="Find in resend.com > API Keys"
-            />
-            <TextField
-              id="settings-resend-from-email"
-              label="Broadcast Sender Name & Address"
-              size="small"
-              fullWidth
-              value={resendConfig.fromEmail}
-              onChange={(e) => setResendConfig({ ...resendConfig, fromEmail: e.target.value })}
-              placeholder="KASM Briefings <newsletter@kasmco.in>"
-              helperText="Verified sending domain configured in Resend"
-            />
-          </div>
-
-          <div className="flex justify-end">
-            <Button
-              id="save-resend-settings-btn"
-              type="submit"
-              variant="contained"
-              className="bg-[#00288e] text-white text-xs font-bold px-4 py-2 rounded-lg shadow-sm"
-            >
-              Save Resend Gateway Settings
-            </Button>
-          </div>
-        </form>
+        <Alert severity="info">
+          Resend credentials and sender identity are managed as Supabase Edge Function secrets.
+          They are intentionally unavailable to this browser.
+        </Alert>
 
         <Divider />
 
@@ -860,9 +800,9 @@ export const AdminSettings = () => {
                   <div>
                     <div className="font-bold text-[#131b2e] flex items-center gap-2">
                       <span>{member.name}</span>
-                      {member.email === 'anshuagrawal437@gmail.com' && (
+                      {member.id === user?.id && (
                         <span className="bg-amber-100 text-amber-900 text-[9px] font-extrabold px-1.5 py-0.5 rounded">
-                          PRIMARY OWNER
+                          YOU
                         </span>
                       )}
                     </div>
@@ -883,7 +823,7 @@ export const AdminSettings = () => {
                     }`}
                   />
 
-                  {member.email !== 'anshuagrawal437@gmail.com' && isManagingPartner && (
+                  {member.id !== user?.id && isManagingPartner && (
                     <IconButton
                       size="small"
                       onClick={() => removeStaffMember(member.id, member.email)}

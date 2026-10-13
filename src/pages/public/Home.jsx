@@ -1,33 +1,22 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Accordion, AccordionSummary, AccordionDetails } from '@mui/material';
 import { initialServices, initialIndustries, initialFAQs } from '../../data/mockData';
-import { api } from '../../services/api';
+import { TestimonialCarousel } from '../../components/common/TestimonialCarousel';
+import { useInsights } from '../../services/query/useInsights';
 import { InsightCard } from '../../components/insights/InsightCard';
 import { DailyTakeCard } from '../../components/insights/DailyTakeCard';
 import { WeeklyMarketWrapCard } from '../../components/insights/WeeklyMarketWrapCard';
-import { BookConsultationModal } from '../../components/common/BookConsultationModal';
 import { NewsletterSubscribeForm } from '../../components/common/NewsletterSubscribeForm';
+import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { useConsultationModal } from '../../context/ConsultationModalContext';
+import { InsightCardsSkeleton, InsightListSkeleton } from '../../components/ui/Skeleton';
 
 export const Home = () => {
-  const [featuredInsights, setFeaturedInsights] = useState([]);
-  const [dailyTakes, setDailyTakes] = useState([]);
-  const [consultationModalOpen, setConsultationModalOpen] = useState(false);
-  const [selectedServiceForModal, setSelectedServiceForModal] = useState(undefined);
-
-  useEffect(() => {
-    const fetchInsights = async () => {
-      const all = await api.insights.getAll(true);
-      setFeaturedInsights(all.filter((i) => !i.isDailyTake).slice(0, 3));
-      setDailyTakes(all.filter((i) => i.isDailyTake).slice(0, 3));
-    };
-    fetchInsights();
-  }, []);
-
-  const openConsultation = (serviceName) => {
-    setSelectedServiceForModal(serviceName);
-    setConsultationModalOpen(true);
-  };
+  const { data: insights = [], isPending: insightsPending } = useInsights({ publishedOnly: true });
+  const { openConsultation } = useConsultationModal();
+  const featuredInsights = insights.filter((i) => !i.isDailyTake).slice(0, 3);
+  const dailyTakes = insights.filter((i) => i.isDailyTake).slice(0, 3);
 
   return (
     <div className="space-y-20 sm:space-y-28 pb-16">
@@ -39,7 +28,7 @@ export const Home = () => {
             <div className="lg:col-span-7 space-y-6">
               {/* Badge */}
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#dae2fd] text-[#00288e] text-xs font-bold uppercase tracking-wider border border-[#00288e]/10">
-                <span className="w-2 h-2 rounded-full bg-[#00288e] animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-[#00288e]" />
                 Chartered Accountants & Strategic Financial Advisors
               </div>
 
@@ -64,7 +53,7 @@ export const Home = () => {
                   variant="contained"
                   onClick={() => openConsultation()}
                   className="bg-[#00288e] hover:bg-[#1e40af] text-white font-bold px-7 py-3.5 rounded-lg shadow-md text-sm"
-                  startIcon={<span className="material-symbols-outlined">calendar_month</span>}
+                  startIcon={<span className="material-symbols-outlined icon-action" aria-hidden="true">calendar_month</span>}
                 >
                   Book Strategic Consultation
                 </Button>
@@ -98,20 +87,18 @@ export const Home = () => {
                 />
 
                 {/* Floating Metric 1 */}
-                <div className="absolute bottom-4 left-4 right-4 bg-white/95 backdrop-blur-md p-4 rounded-xl shadow-lg border border-slate-100 flex items-center justify-between">
-                  <div>
-                    <div className="text-2xl font-extrabold text-[#00288e]">25+ Years</div>
-                    <div className="text-[11px] text-[#565e74] font-semibold uppercase tracking-wider">ICAI Excellence</div>
+                <div className="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 bg-white/95 backdrop-blur-md p-3 sm:p-4 rounded-xl shadow-lg border border-slate-100 grid grid-cols-3 divide-x divide-slate-200">
+                  <div className="min-w-0 px-1.5 sm:px-3 text-center">
+                    <div className="text-base sm:text-2xl font-extrabold text-[#00288e] leading-tight">25+ Years</div>
+                    <div className="text-[10px] sm:text-[11px] text-[#565e74] font-semibold uppercase tracking-wide leading-tight mt-0.5">ICAI Excellence</div>
                   </div>
-                  <div className="h-8 w-px bg-slate-200" />
-                  <div>
-                    <div className="text-2xl font-extrabold text-[#131b2e]">500+</div>
-                    <div className="text-[11px] text-[#565e74] font-semibold uppercase tracking-wider">Corporate Clients</div>
+                  <div className="min-w-0 px-1.5 sm:px-3 text-center">
+                    <div className="text-base sm:text-2xl font-extrabold text-[#131b2e] leading-tight">500+</div>
+                    <div className="text-[10px] sm:text-[11px] text-[#565e74] font-semibold uppercase tracking-wide leading-tight mt-0.5">Corporate Clients</div>
                   </div>
-                  <div className="h-8 w-px bg-slate-200" />
-                  <div>
-                    <div className="text-2xl font-extrabold text-[#D4AF37]">₹1,000Cr+</div>
-                    <div className="text-[11px] text-[#565e74] font-semibold uppercase tracking-wider">Assets Advised</div>
+                  <div className="min-w-0 px-1.5 sm:px-3 text-center">
+                    <div className="text-base sm:text-2xl font-extrabold text-[#D4AF37] leading-tight">₹1,000Cr+</div>
+                    <div className="text-[10px] sm:text-[11px] text-[#565e74] font-semibold uppercase tracking-wide leading-tight mt-0.5">Assets Advised</div>
                   </div>
                 </div>
               </div>
@@ -125,7 +112,7 @@ export const Home = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-5 space-y-4">
             <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#00288e] uppercase tracking-wider">
-              <span className="material-symbols-outlined text-base text-[#D4AF37]">award_star</span>
+              <span className="material-symbols-outlined icon-inline text-[#D4AF37]" aria-hidden="true">award_star</span>
               The KASM & Co. Standard
             </div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-[#131b2e] tracking-tight">
@@ -142,7 +129,7 @@ export const Home = () => {
                 <Button
                   variant="text"
                   className="text-[#00288e] font-bold text-sm px-0 hover:bg-transparent"
-                  endIcon={<span className="material-symbols-outlined">arrow_forward</span>}
+                  endIcon={<span className="material-symbols-outlined icon-action" aria-hidden="true">arrow_forward</span>}
                 >
                   Learn About Our History & Founding Partners
                 </Button>
@@ -151,45 +138,45 @@ export const Home = () => {
           </div>
 
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div className="bg-white p-6 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-3">
+            <SurfaceCard as="article" className="p-6 space-y-3">
               <div className="w-10 h-10 rounded-xl bg-[#dae2fd] text-[#00288e] flex items-center justify-center">
-                <span className="material-symbols-outlined">shield</span>
+                <span className="material-symbols-outlined icon-action" aria-hidden="true">shield</span>
               </div>
               <h3 className="font-bold text-lg text-[#131b2e]">Institutional Integrity</h3>
               <p className="text-xs text-[#565e74] leading-relaxed">
                 Zero-tolerance for compliance ambiguity. We build robust documentation frameworks that withstand rigorous departmental audits.
               </p>
-            </div>
+            </SurfaceCard>
 
-            <div className="bg-white p-6 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-3">
+            <SurfaceCard as="article" className="p-6 space-y-3">
               <div className="w-10 h-10 rounded-xl bg-[#f4f2fc] text-[#00288e] flex items-center justify-center">
-                <span className="material-symbols-outlined">insights</span>
+                <span className="material-symbols-outlined icon-action" aria-hidden="true">insights</span>
               </div>
               <h3 className="font-bold text-lg text-[#131b2e]">Forward-Looking Advisory</h3>
               <p className="text-xs text-[#565e74] leading-relaxed">
                 We don’t just record past financial data; we model upcoming tax shifts, cash flow forecasts, and capital allocation strategies.
               </p>
-            </div>
+            </SurfaceCard>
 
-            <div className="bg-white p-6 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-3">
+            <SurfaceCard as="article" className="p-6 space-y-3">
               <div className="w-10 h-10 rounded-xl bg-[#dae2fd] text-[#00288e] flex items-center justify-center">
-                <span className="material-symbols-outlined">groups</span>
+                <span className="material-symbols-outlined icon-action" aria-hidden="true">groups</span>
               </div>
               <h3 className="font-bold text-lg text-[#131b2e]">Partner-Led Engagements</h3>
               <p className="text-xs text-[#565e74] leading-relaxed">
                 Direct access to senior partners with 20+ years of appellate litigation, corporate restructuring, and audit experience.
               </p>
-            </div>
+            </SurfaceCard>
 
-            <div className="bg-white p-6 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-3">
+            <SurfaceCard as="article" className="p-6 space-y-3">
               <div className="w-10 h-10 rounded-xl bg-[#f4f2fc] text-[#00288e] flex items-center justify-center">
-                <span className="material-symbols-outlined">speed</span>
+                <span className="material-symbols-outlined icon-action" aria-hidden="true">speed</span>
               </div>
               <h3 className="font-bold text-lg text-[#131b2e]">Automated Precision</h3>
               <p className="text-xs text-[#565e74] leading-relaxed">
                 State-of-the-art reconciliation software to match GST 2B ledgers, automate TDS computations, and expedite filings.
               </p>
-            </div>
+            </SurfaceCard>
           </div>
         </div>
       </section>
@@ -198,7 +185,7 @@ export const Home = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-8">
         <div className="text-center max-w-3xl mx-auto space-y-3 mb-12">
           <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#00288e] uppercase tracking-wider">
-            <span className="material-symbols-outlined text-base">account_balance</span>
+            <span className="material-symbols-outlined icon-inline" aria-hidden="true">account_balance</span>
             Practice Capabilities
           </div>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-[#131b2e] tracking-tight">
@@ -211,14 +198,15 @@ export const Home = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {initialServices.map((service) => (
-            <div
+            <SurfaceCard
+              as="article"
               key={service.id}
-              className="bg-white rounded-2xl border border-[#e3e1eb] p-6 luxury-card-shadow luxury-card-shadow-hover transition-all duration-300 flex flex-col justify-between group"
+              className="p-6 h-full flex flex-col justify-between transition-[border-color,box-shadow] duration-200 hover:border-[#b6b8c9] hover:shadow-[0_6px_16px_rgba(15,23,42,0.06)]"
             >
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <div className="w-12 h-12 rounded-xl bg-[#dae2fd] text-[#00288e] flex items-center justify-center group-hover:bg-[#00288e] group-hover:text-white transition-colors">
-                    <span className="material-symbols-outlined text-2xl">{service.iconName}</span>
+                  <div className="w-12 h-12 rounded-xl bg-[#dae2fd] text-[#00288e] flex items-center justify-center">
+                    <span className="material-symbols-outlined icon-action" aria-hidden="true">{service.iconName}</span>
                   </div>
                   {service.badge && (
                     <span className="text-[10px] font-bold uppercase tracking-wider bg-[#f4f2fc] text-[#565e74] px-2 py-1 rounded">
@@ -227,7 +215,7 @@ export const Home = () => {
                   )}
                 </div>
 
-                <h3 className="font-bold text-lg text-[#131b2e] mb-2 group-hover:text-[#00288e] transition-colors">
+                <h3 className="font-bold text-lg text-[#131b2e] mb-2">
                   {service.title}
                 </h3>
                 <p className="text-xs text-[#444653] line-clamp-3 leading-relaxed mb-6">
@@ -240,16 +228,17 @@ export const Home = () => {
                   to={`/services/${service.slug}`}
                   className="text-xs font-bold text-[#00288e] hover:text-[#1e40af] flex items-center gap-1"
                 >
-                  View Details <span className="material-symbols-outlined text-xs">arrow_forward</span>
+                  View Details <span className="material-symbols-outlined icon-inline" aria-hidden="true">arrow_forward</span>
                 </Link>
                 <button
+                  type="button"
                   onClick={() => openConsultation(service.title)}
-                  className="text-[11px] text-[#565e74] hover:text-[#00288e] font-semibold"
+                  className="text-[11px] text-[#565e74] hover:text-[#00288e] font-semibold rounded-sm"
                 >
                   Book Call
                 </button>
               </div>
-            </div>
+            </SurfaceCard>
           ))}
         </div>
       </section>
@@ -259,7 +248,7 @@ export const Home = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-8">
           <div className="text-center max-w-3xl mx-auto space-y-3 mb-16">
             <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D4AF37] uppercase tracking-wider">
-              <span className="material-symbols-outlined text-base">timeline</span>
+              <span className="material-symbols-outlined icon-inline" aria-hidden="true">timeline</span>
               Methodology & Execution
             </div>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
@@ -321,7 +310,7 @@ export const Home = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-5 space-y-4">
               <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#00288e] uppercase tracking-wider">
-                <span className="material-symbols-outlined text-base">verified</span>
+                <span className="material-symbols-outlined icon-inline" aria-hidden="true">verified</span>
                 Leadership Endorsement
               </div>
               <h2 className="text-3xl font-extrabold text-[#131b2e] tracking-tight">
@@ -341,22 +330,7 @@ export const Home = () => {
               </div>
             </div>
 
-            <div className="lg:col-span-7 bg-white p-8 rounded-2xl border border-[#e3e1eb] luxury-card-shadow relative">
-              <span className="material-symbols-outlined text-5xl text-[#dae2fd] absolute top-6 right-6">format_quote</span>
-              <p className="text-sm sm:text-base text-[#131b2e] italic leading-relaxed mb-6 font-medium relative z-10">
-                “KASM & Co. handled our complex cross-border corporate restructuring and FEMA filings with extraordinary precision. Their team not only secured our DPIIT 80-IAC tax exemption but also streamlined our multi-state GST reconciliations. Having direct access to their senior partners has been invaluable for our board.”
-              </p>
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-[#00288e] text-white font-bold flex items-center justify-center text-lg">
-                  VM
-                </div>
-                <div>
-                  <div className="font-bold text-base text-[#131b2e]">Vikram Mehta</div>
-                  <div className="text-xs text-[#565e74]">Managing Director, GlobalTech Solutions</div>
-                  <div className="text-[11px] text-[#757785]">Mumbai & Singapore</div>
-                </div>
-              </div>
-            </div>
+            <TestimonialCarousel />
           </div>
         </div>
       </section>
@@ -365,7 +339,7 @@ export const Home = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-8">
         <div className="text-center max-w-3xl mx-auto space-y-3 mb-12">
           <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#00288e] uppercase tracking-wider">
-            <span className="material-symbols-outlined text-base">domain</span>
+            <span className="material-symbols-outlined icon-inline" aria-hidden="true">domain</span>
             Sector Specializations
           </div>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-[#131b2e] tracking-tight">
@@ -378,9 +352,10 @@ export const Home = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
           {initialIndustries.map((ind) => (
-            <div
+            <SurfaceCard
+              as="article"
               key={ind.id}
-              className="bg-white rounded-2xl border border-[#e3e1eb] overflow-hidden luxury-card-shadow hover:-translate-y-1 transition-all duration-300 group flex flex-col justify-between"
+              className="overflow-hidden hover:-translate-y-1 transition-all duration-300 group flex flex-col justify-between"
             >
               <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
                 <img
@@ -407,7 +382,7 @@ export const Home = () => {
                   </button>
                 </div>
               </div>
-            </div>
+            </SurfaceCard>
           ))}
         </div>
       </section>
@@ -417,7 +392,7 @@ export const Home = () => {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-10 pb-4 border-b border-[#e3e1eb]">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#00288e] uppercase tracking-wider mb-1">
-              <span className="material-symbols-outlined text-base">newspaper</span>
+              <span className="material-symbols-outlined icon-inline" aria-hidden="true">newspaper</span>
               Executive Thought Leadership
             </div>
             <h2 className="text-3xl font-extrabold text-[#131b2e] tracking-tight">
@@ -428,7 +403,7 @@ export const Home = () => {
             <Button
               variant="outlined"
               className="border-[#00288e] text-[#00288e] text-xs font-bold px-4 py-2 rounded-lg"
-              endIcon={<span className="material-symbols-outlined text-sm">arrow_forward</span>}
+              endIcon={<span className="material-symbols-outlined icon-action" aria-hidden="true">arrow_forward</span>}
             >
               View All Insights Hub
             </Button>
@@ -436,24 +411,34 @@ export const Home = () => {
         </div>
 
         {/* 3 Featured Articles Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
-          {featuredInsights.map((insight) => (
-            <InsightCard key={insight.id} insight={insight} />
-          ))}
-        </div>
+        {insightsPending ? (
+          <div className="mb-12">
+            <InsightCardsSkeleton count={3} />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+            {featuredInsights.map((insight) => (
+              <InsightCard key={insight.id} insight={insight} />
+            ))}
+          </div>
+        )}
 
         {/* Daily Takes + Weekly Market Wrap Digest Card */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
           <div className="lg:col-span-7 space-y-4">
             <h3 className="font-bold text-lg text-[#131b2e] flex items-center gap-2">
-              <span className="material-symbols-outlined text-[#00288e]">bolt</span>
+              <span className="material-symbols-outlined icon-action text-[#00288e]" aria-hidden="true">bolt</span>
               Daily Takes: Quick Executive Digests
             </h3>
-            <div className="space-y-4">
-              {dailyTakes.map((take) => (
-                <DailyTakeCard key={take.id} insight={take} />
-              ))}
-            </div>
+            {insightsPending ? (
+              <InsightListSkeleton />
+            ) : (
+              <div className="space-y-4">
+                {dailyTakes.map((take) => (
+                  <DailyTakeCard key={take.id} insight={take} />
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="lg:col-span-5 flex flex-col">
@@ -466,7 +451,7 @@ export const Home = () => {
       <section className="max-w-4xl mx-auto px-4 sm:px-8">
         <div className="text-center space-y-3 mb-10">
           <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#00288e] uppercase tracking-wider">
-            <span className="material-symbols-outlined text-base">help</span>
+            <span className="material-symbols-outlined icon-inline" aria-hidden="true">help</span>
             Frequently Asked Questions
           </div>
           <h2 className="text-3xl font-extrabold text-[#131b2e] tracking-tight">
@@ -478,17 +463,32 @@ export const Home = () => {
           {initialFAQs.map((faq, idx) => (
             <Accordion
               key={idx}
-              className="border border-[#e3e1eb] rounded-xl shadow-none before:hidden overflow-hidden"
+              disableGutters
+              elevation={0}
+              sx={{
+                borderRadius: '16px !important',
+                border: '1px solid #e3e1eb',
+                boxShadow: '0px 4px 20px rgba(15, 23, 42, 0.05)',
+                backgroundColor: '#fff',
+                backgroundImage: 'none',
+                overflow: 'hidden',
+                '&:before': { display: 'none' },
+                '&.Mui-expanded': { margin: 0 },
+              }}
             >
               <AccordionSummary
-                expandIcon={<span className="material-symbols-outlined text-slate-500">expand_more</span>}
-                className="hover:bg-[#f4f2fc] px-6 py-2"
+                expandIcon={<span className="material-symbols-outlined icon-action text-slate-500" aria-hidden="true">expand_more</span>}
+                sx={{
+                  px: 3,
+                  '&:hover': { bgcolor: '#f4f2fc' },
+                  '&.Mui-expanded': { minHeight: 56 },
+                }}
               >
                 <span className="font-bold text-sm sm:text-base text-[#131b2e]">
                   {faq.question}
                 </span>
               </AccordionSummary>
-              <AccordionDetails className="px-6 pb-6 pt-0 text-xs sm:text-sm text-[#444653] leading-relaxed border-t border-slate-50">
+              <AccordionDetails className="px-6 pb-6 pt-0 text-xs sm:text-sm text-[#444653] leading-relaxed border-t border-[#eeedf7]">
                 {faq.answer}
               </AccordionDetails>
             </Accordion>
@@ -515,29 +515,46 @@ export const Home = () => {
             <Button
               id="cta-banner-consultation-btn"
               variant="contained"
+              disableElevation
               onClick={() => openConsultation()}
-              className="bg-white hover:bg-slate-100 text-[#00288e] font-extrabold px-8 py-3.5 rounded-lg shadow-lg text-sm whitespace-nowrap"
+              sx={{
+                bgcolor: '#ffffff',
+                color: '#00288e',
+                fontWeight: 800,
+                fontSize: '0.875rem',
+                px: 4,
+                py: 1.5,
+                whiteSpace: 'nowrap',
+                '&:hover': { bgcolor: '#f4f2fc' },
+              }}
             >
               Schedule Consultation
             </Button>
-            <Link to="/contact">
-              <Button
-                variant="outlined"
-                className="border-white/60 text-white hover:bg-white/10 font-bold px-6 py-3.5 rounded-lg text-sm w-full whitespace-nowrap"
-              >
-                Contact Offices
-              </Button>
-            </Link>
+            <Button
+              component={Link}
+              to="/contact"
+              variant="outlined"
+              sx={{
+                color: '#ffffff',
+                borderColor: 'rgba(255, 255, 255, 0.75)',
+                fontWeight: 700,
+                fontSize: '0.875rem',
+                px: 3,
+                py: 1.5,
+                whiteSpace: 'nowrap',
+                '&:hover': {
+                  color: '#ffffff',
+                  borderColor: '#ffffff',
+                  bgcolor: 'rgba(255, 255, 255, 0.1)',
+                },
+              }}
+            >
+              Contact Offices
+            </Button>
           </div>
         </div>
       </section>
 
-      {/* Global Modal Instance */}
-      <BookConsultationModal
-        open={consultationModalOpen}
-        onClose={() => setConsultationModalOpen(false)}
-        preselectedService={selectedServiceForModal}
-      />
     </div>
   );
 };

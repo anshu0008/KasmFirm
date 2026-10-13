@@ -1,7 +1,7 @@
 import React from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Alert, Button } from '@mui/material';
+import { Button } from '@mui/material';
 
 export const PermissionGuard = ({ permission, children, fallbackTo = '/admin/insights' }) => {
   const { hasPermission, isLoading, user } = useAuth();
@@ -23,7 +23,8 @@ export const PermissionGuard = ({ permission, children, fallbackTo = '/admin/ins
         <div className="pt-2">
           <Button
             variant="contained"
-            href={fallbackTo}
+            component={Link}
+            to={fallbackTo}
             className="bg-[#00288e] text-white text-xs font-bold px-4 py-2"
           >
             Go to Allowed Workspace

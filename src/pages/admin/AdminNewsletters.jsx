@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Table,
@@ -18,34 +18,33 @@ import {
   Snackbar,
   Alert,
 } from '@mui/material';
-import { api } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
+import { useDeleteNewsletter, useNewsletters, useSendNewsletter } from '../../services/query/useApiQueries';
+import { TableSkeleton } from '../../components/ui/Skeleton';
 
 export const AdminNewsletters = () => {
   const navigate = useNavigate();
-  const [newsletters, setNewsletters] = useState([]);
+  const { hasPermission } = useAuth();
+  const canBroadcast = hasPermission('broadcast_newsletters');
+  const { data: newsletters = [], isPending } = useNewsletters();
+  const deleteNewsletter = useDeleteNewsletter();
+  const sendNewsletter = useSendNewsletter();
   const [deleteTargetId, setDeleteTargetId] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
 
-  const loadData = async () => {
-    const data = await api.newsletters.getAll();
-    setNewsletters(data);
-  };
-
-  useEffect(() => {
-    loadData();
-  }, []);
-
   const handleDelete = async () => {
     if (!deleteTargetId) return;
-    await api.newsletters.delete(deleteTargetId);
+    await deleteNewsletter.mutateAsync(deleteTargetId);
     setDeleteTargetId(null);
-    loadData();
   };
 
   const handleSendNow = async (nl) => {
-    await api.newsletters.sendNow(nl.id);
-    setToastMessage(`Dispatched "${nl.subject}" to all active subscribers!`);
-    loadData();
+    try {
+      await sendNewsletter.mutateAsync(nl.id);
+      setToastMessage(`Dispatched "${nl.subject}" to all active subscribers.`);
+    } catch (error) {
+      setToastMessage(error.message);
+    }
   };
 
   return (
@@ -85,7 +84,9 @@ export const AdminNewsletters = () => {
               </TableRow>
             </TableHead>
             <TableBody>
-              {newsletters.map((nl) => (
+              {isPending ? (
+                <TableSkeleton rows={5} columns={6} />
+              ) : newsletters.map((nl) => (
                 <TableRow key={nl.id} hover>
                   <TableCell>
                     <div className="font-bold text-xs sm:text-sm text-[#131b2e] max-w-md">
@@ -149,6 +150,7 @@ export const AdminNewsletters = () => {
                         <Button
                           size="small"
                           onClick={() => handleSendNow(nl)}
+                          disabled={!canBroadcast}
                           className="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-[11px] font-bold px-2.5 py-1 rounded"
                         >
                           Send Now
@@ -176,7 +178,7 @@ export const AdminNewsletters = () => {
                 </TableRow>
               ))}
 
-              {newsletters.length === 0 && (
+              {!isPending && newsletters.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={6} align="center" className="py-8 text-xs text-slate-400">
                     No newsletter campaigns created yet.

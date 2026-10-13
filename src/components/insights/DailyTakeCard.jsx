@@ -1,9 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { SurfaceCard } from '../ui/SurfaceCard';
 
 export const DailyTakeCard = ({ insight }) => {
   return (
-    <div className="bg-white p-6 rounded-2xl border border-[#e3e1eb] luxury-card-shadow hover:border-[#00288e]/40 transition-all duration-200 flex flex-col justify-between group">
+    <SurfaceCard
+      variant="interactive"
+      className="p-6 transition-all duration-200 flex flex-col justify-between group"
+    >
       <div>
         <div className="flex items-center justify-between gap-2 mb-3">
           <span className="text-[10px] font-extrabold uppercase tracking-wider bg-[#dae2fd] text-[#00288e] px-2 py-0.5 rounded">
@@ -39,6 +43,6 @@ export const DailyTakeCard = ({ insight }) => {
           Analysis <span className="material-symbols-outlined text-xs">arrow_forward</span>
         </Link>
       </div>
-    </div>
+    </SurfaceCard>
   );
 };

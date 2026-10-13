@@ -1,40 +1,29 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import { Button, Chip } from '@mui/material';
-import { api } from '../../services/api';
+import { useInsight, useInsights } from '../../services/query/useInsights';
 import { InsightCard } from '../../components/insights/InsightCard';
-import { BookConsultationModal } from '../../components/common/BookConsultationModal';
+import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { useConsultationModal } from '../../context/ConsultationModalContext';
+import { InsightCardsSkeleton, InsightDetailSkeleton } from '../../components/ui/Skeleton';
 
 export const InsightDetail = () => {
   const { slug } = useParams();
-  const [insight, setInsight] = useState(null);
-  const [relatedInsights, setRelatedInsights] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [modalOpen, setModalOpen] = useState(false);
+  const { data: insight, isPending: insightPending } = useInsight(slug);
+  const { data: insights = [], isPending: insightsPending } = useInsights({ publishedOnly: true });
+  const { openConsultation } = useConsultationModal();
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    const fetchArticle = async () => {
-      setLoading(true);
-      if (!slug) return;
-      const found = await api.insights.getBySlug(slug);
-      setInsight(found || null);
-
-      if (found) {
-        const all = await api.insights.getAll(true);
-        const related = all.filter((item) => item.id !== found.id && item.category === found.category).slice(0, 3);
-        if (related.length < 3) {
-          const others = all.filter((item) => item.id !== found.id && !related.some(r => r.id === item.id)).slice(0, 3 - related.length);
-          setRelatedInsights([...related, ...others]);
-        } else {
-          setRelatedInsights(related);
-        }
-      }
-      setLoading(false);
-    };
-
-    fetchArticle();
-  }, [slug]);
+  const relatedByCategory = insight
+    ? insights.filter((item) => item.id !== insight.id && item.category === insight.category).slice(0, 3)
+    : [];
+  const relatedInsights = insight
+    ? [
+      ...relatedByCategory,
+      ...insights
+        .filter((item) => item.id !== insight.id && !relatedByCategory.some((related) => related.id === item.id))
+        .slice(0, 3 - relatedByCategory.length),
+    ]
+    : [];
 
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href);
@@ -42,12 +31,8 @@ export const InsightDetail = () => {
     setTimeout(() => setCopied(false), 2500);
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-[50vh] flex items-center justify-center">
-        <div className="w-10 h-10 border-4 border-[#00288e] border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+  if (insightPending) {
+    return <InsightDetailSkeleton />;
   }
 
   if (!insight) {
@@ -128,7 +113,7 @@ export const InsightDetail = () => {
               <Button
                 size="small"
                 variant="contained"
-                onClick={() => setModalOpen(true)}
+                onClick={() => openConsultation(insight.category === 'GST' ? 'GST Filing & Indirect Tax' : 'Income Tax Advisory')}
                 className="bg-[#00288e] text-white text-xs font-semibold px-4 py-1.5 rounded-lg shadow-sm"
               >
                 Consult on this Topic
@@ -181,7 +166,7 @@ export const InsightDetail = () => {
 
         {/* Key Implications Box */}
         {insight.keyImplications && insight.keyImplications.length > 0 && (
-          <div className="bg-white p-6 sm:p-8 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-4">
+          <SurfaceCard className="p-6 sm:p-8 space-y-4">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#00288e]">
               <span className="material-symbols-outlined text-base">fact_check</span>
               Key Actionable Implications for Leadership
@@ -196,13 +181,13 @@ export const InsightDetail = () => {
                 </li>
               ))}
             </ul>
-          </div>
+          </SurfaceCard>
         )}
 
         {/* Editorial Body Content */}
-        <div className="editorial-content bg-white p-8 sm:p-12 rounded-2xl border border-[#e3e1eb] luxury-card-shadow whitespace-pre-line text-base text-[#444653] leading-relaxed">
+        <SurfaceCard className="editorial-content p-8 sm:p-12 whitespace-pre-line text-base text-[#444653] leading-relaxed">
           {insight.content}
-        </div>
+        </SurfaceCard>
 
         {/* Tags */}
         <div className="flex flex-wrap items-center gap-2 pt-4">
@@ -218,7 +203,7 @@ export const InsightDetail = () => {
         </div>
 
         {/* Author Bio Box */}
-        <div className="bg-[#f4f2fc] p-6 sm:p-8 rounded-2xl border border-[#e3e1eb] flex flex-col sm:flex-row items-center gap-6">
+        <SurfaceCard variant="stat" className="p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6">
           {insight.author.avatar ? (
             <img
               src={insight.author.avatar}
@@ -240,18 +225,18 @@ export const InsightDetail = () => {
               <Button
                 size="small"
                 variant="contained"
-                onClick={() => setModalOpen(true)}
+                onClick={() => openConsultation(insight.category === 'GST' ? 'GST Filing & Indirect Tax' : 'Income Tax Advisory')}
                 className="bg-[#00288e] text-white text-xs font-bold px-4 py-1.5 rounded-lg shadow-sm"
               >
                 Schedule Direct Consultation
               </Button>
             </div>
           </div>
-        </div>
+        </SurfaceCard>
       </div>
 
       {/* Related Insights Grid */}
-      {relatedInsights.length > 0 && (
+      {(insightsPending || relatedInsights.length > 0) && (
         <section className="max-w-7xl mx-auto px-4 sm:px-8 pt-12 border-t border-[#e3e1eb]">
           <div className="flex items-center justify-between mb-8">
             <h3 className="text-2xl font-bold text-[#131b2e]">Related Financial Analysis</h3>
@@ -259,20 +244,18 @@ export const InsightDetail = () => {
               View All Insights →
             </Link>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {relatedInsights.map((rel) => (
-              <InsightCard key={rel.id} insight={rel} />
-            ))}
-          </div>
+          {insightsPending ? (
+            <InsightCardsSkeleton count={3} />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {relatedInsights.map((rel) => (
+                <InsightCard key={rel.id} insight={rel} />
+              ))}
+            </div>
+          )}
         </section>
       )}
 
-      {/* Consultation Modal */}
-      <BookConsultationModal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        preselectedService={insight.category === 'GST' ? 'GST Filing & Indirect Tax' : 'Income Tax Advisory'}
-      />
     </article>
   );
 };

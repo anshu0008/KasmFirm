@@ -1,13 +1,80 @@
-export const initialUser = {
+export const initialStaff = [{
   id: 'usr_admin_01',
-  googleId: 'google_1094857291847',
   name: 'Anshu Agrawal',
-  email: 'anshuagrawal437@gmail.com',
+  email: 'admin@example.com',
   profileImage: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
   role: 'Managing Partner',
+  status: 'Active',
+  permissions: [],
   createdAt: '2024-01-15T09:00:00.000Z',
   lastLoginAt: '2026-08-30T07:15:00.000Z',
-};
+}];
+
+export const leadershipTeam = [
+  {
+    id: 'leader_nainit_savla',
+    name: 'Nainit Savla',
+    role: 'Senior Managing Partner',
+    credentials: 'FCA, DISA (ICAI), Registered Valuer (IBBI)',
+    experience: '22+ Years in Direct Tax, Appellate Litigation & Corporate Structuring',
+    bio: 'Nainit leads the firm’s direct tax litigation and high-stakes corporate advisory divisions. He has successfully represented multinational enterprises and prominent business families before the Income Tax Appellate Tribunal (ITAT) and appellate commissioners.',
+    image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAjokzscqHThTZcFr31S8UFjrFjKlcQfA35GHySsoFN-n0vVblWKGuMe19JrLBYehxcJXFHhf0tdgWlFk1jnYyqHABvA_4b2BBXYImJRmD9pzRRby7fEFV355filBgD9TWjEyZsD_c7FhCEGjoYWAJcsVxVynukL1AcF97EW0eQoykR-W9c_YX2uKn1l1h8odvbz3ewEvqCPuwBtZ-SkmctlWFbsUqcih8De5qriMnrwr4SFMUIc2BCkg',
+  },
+  {
+    id: 'leader_rajesh_k',
+    name: 'Rajesh K.',
+    role: 'Head of Audit & Assurance',
+    credentials: 'FCA, CISA, Forensic Accounting Specialist (ICAI)',
+    experience: '18+ Years in Statutory Audits, CARO 2020 & Risk Management',
+    bio: 'Rajesh oversees the statutory and internal audit practice for listed and large mid-market entities. He specializes in designing robust Internal Financial Controls (ICFR) and automated ERP audit routines.',
+    image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&auto=format&fit=crop&q=80',
+  },
+  {
+    id: 'leader_megha_d',
+    name: 'Megha D.',
+    role: 'Partner – Corporate Law & ESG Advisory',
+    credentials: 'ACA, CS (ICSI), Diploma in International Taxation',
+    experience: '14+ Years in Startup India 80-IAC, FEMA FDI & BRSR Disclosures',
+    bio: 'Megha spearheads the cross-border FEMA desk and high-growth startup practice. She has advised over 120+ venture-backed founders through Section 80-IAC tax holiday applications, FDI Single Master Form filings, and ESG compliance.',
+    image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format&fit=crop&q=80',
+  },
+];
+
+export const offices = [
+  {
+    id: 'office_andheri',
+    shortName: 'Andheri (Headquarters)',
+    city: 'Andheri West (Corporate Headquarters)',
+    address: '402, Lotus Corporate Park, Off Western Express Highway, Andheri (East), Mumbai, Maharashtra 400063',
+    footerAddress: '402, Lotus Corporate Park, Off Western Express Highway, Andheri (E), Mumbai 400063',
+    phone: '+91 (022) 4890-0123',
+    email: 'mumbai@kasmco.in',
+    hours: 'Mon – Fri: 9:30 AM – 6:30 PM | Sat: 10:00 AM – 2:00 PM',
+    icon: 'corporate_fare',
+  },
+  {
+    id: 'office_vashi',
+    shortName: 'Vashi (Navi Mumbai)',
+    city: 'Vashi, Navi Mumbai (Direct Tax & Audit Wing)',
+    address: '704, Real Tech Park, Sector 30A, Vashi, Navi Mumbai, Maharashtra 400703',
+    footerAddress: '704, Real Tech Park, Sector 30A, Vashi, Navi Mumbai 400703',
+    phone: '+91 (022) 2781-4560',
+    email: 'vashi@kasmco.in',
+    hours: 'Mon – Fri: 9:30 AM – 6:30 PM',
+    icon: 'account_balance',
+  },
+  {
+    id: 'office_thane',
+    shortName: 'Thane (Wagle Estate)',
+    city: 'Thane (SME & Corporate Law Practice)',
+    address: 'B-301, Road No. 16, Wagle Industrial Estate, Thane (West), Maharashtra 400604',
+    footerAddress: 'B-301, Road No. 16, Wagle Industrial Estate, Thane 400604',
+    phone: '+91 (022) 2582-8990',
+    email: 'thane@kasmco.in',
+    hours: 'Mon – Fri: 9:30 AM – 6:30 PM',
+    icon: 'domain',
+  },
+];
 
 export const initialServices = [
   {
@@ -663,6 +730,41 @@ export const initialMedia = [
   },
 ];
 
+export const testimonials = [
+  {
+    id: 'tst_1',
+    quote: 'KASM & Co. handled our complex cross-border corporate restructuring and FEMA filings with extraordinary precision. Their team not only secured our DPIIT 80-IAC tax exemption but also streamlined our multi-state GST reconciliations. Having direct access to their senior partners has been invaluable for our board.',
+    name: 'Vikram Mehta',
+    role: 'Managing Director, GlobalTech Solutions',
+    location: 'Mumbai & Singapore',
+    initials: 'VM',
+  },
+  {
+    id: 'tst_2',
+    quote: 'The partner team rebuilt our GST reconciliation calendar and closed a year of unmatched input credits without interrupting dispatch. Monthly board reporting now follows a fixed cadence, and audit queries are answered before they become notices.',
+    name: 'Ananya Iyer',
+    role: 'Chief Financial Officer, Northwind Logistics Pvt. Ltd.',
+    location: 'Bengaluru',
+    initials: 'AI',
+  },
+  {
+    id: 'tst_3',
+    quote: 'KASM & Co. prepared our company for a growth-round review with a documented tax history, related-party charges, and a valuation file our investors could rely on. The work was precise, discreet, and led by the partners we first met.',
+    name: 'Rohan Deshpande',
+    role: 'Founder, Harbourline Foods',
+    location: 'Pune',
+    initials: 'RD',
+  },
+  {
+    id: 'tst_4',
+    quote: 'We needed one advisor for trust governance, capital gains on a property sale, and ongoing family-office reporting. The firm coordinated each workstream and explained the trade-offs in language our trustees could act on.',
+    name: 'Meera Kapoor',
+    role: 'Trustee, Kapoor Family Office',
+    location: 'Ahmedabad',
+    initials: 'MK',
+  },
+];
+
 export const initialFAQs = [
   {
     question: 'How long does private limited company registration take in India?',
@@ -685,3 +787,64 @@ export const initialFAQs = [
     answer: 'Absolutely. Our senior partners and direct/indirect tax advocates represent corporate and individual clients before the Faceless Assessment Scheme authorities, Commissioner of Income Tax (Appeals), Income Tax Appellate Tribunal (ITAT), and GST adjudicating officers.',
   },
 ];
+
+export const insightImagePresets = [
+  {
+    label: 'Corporate Boardroom',
+    url: 'https://lh3.googleusercontent.com/aida-public/AB6AXuD-lZTBtv5L_uS443Ovc71urJK0-tUv_jCjXSgq8RS8X9OYMdPZgTosmgX81wgXCt2qbuLtCC36edhVfdUrRLpw1q-BJdevDG2tdnG1EFVsEPLANWeDXIC_dqN-8ZMXiWhxeJR6Aqso0mrGbSKPxmDRzhUCVTnk4cZoJz12icqSoKOgoGITK2FGjtiiXlfqV6AyV-0mkDz2m8cK45OIW8jIW2j_I833bsf-MHQfcmKec-HEuyML7tX6Ig',
+  },
+  {
+    label: 'Financial Audit Meeting',
+    url: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCBPyI80Vbn2G4VJZJ6Sw0x81qyPJ38otjhh3Ls0Gpwj7Bf27RXSs4vW_0OloTqVlWfMOYGZ3iJFiUTjlCQ46KF-fg6OTMb8s47rYx7QT3XLbhptDmn925gjHFIa_z_A933i9ld_sBgEgVGqPuK8ZhS7x8H_iTKp3w-2olvNW-qoaLC2emgw74lCJnbx6vmxCPkYyELWycwgIYKcq2rseid6MFy2gbfPE7hQQ65qsRmOZCTfm2J7IR9mQ',
+  },
+  {
+    label: 'Direct Tax Documents',
+    url: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=1000&auto=format&fit=crop&q=80',
+  },
+  {
+    label: 'Analytics & Tech',
+    url: 'https://images.unsplash.com/photo-1551836022-d5d88e9218df?w=1000&auto=format&fit=crop&q=80',
+  },
+];
+
+export const weeklyMarketWrap = {
+  title: 'Weekly Market Wrap & Statutory Summary',
+  description: 'A high-yield 4-page briefing on benchmark rate trends, CBDT administrative circulars, SEBI corporate governance directives, and foreign investment flows.',
+  highlights: [
+    'Direct Tax Scrutiny Trends & Appellate Rulings',
+    'GST 2B ITC Disallowance Warnings & Remediation',
+    'RBI FIRMS & Outward Remittance Reminders',
+  ],
+  downloadFileName: 'KASM-Weekly-Market-Wrap.txt',
+  downloadContent: `KASM & CO. CHARTERED ACCOUNTANTS
+WEEKLY FINANCIAL INTELLIGENCE WRAP
+Issue #42 - Q3 Financial Year
+
+1. DIRECT TAX & LITIGATION
+- Scrutiny notices under Section 143(2) now prioritize automated risk matrices...
+
+2. GST & INDIRECT TAX
+- Mandatory 2B reconciliation limits non-reconciled credit to zero...
+
+3. FEMA & CROSS BORDER
+- Advance filing on FIRMS portal mandatory within 30 days.
+
+Confidential & Proprietary to KASM & Co. Clients.`,
+  chapters: [
+    {
+      number: '01',
+      title: 'Direct Tax & Scrutiny Advisory',
+      content: 'The Central Board of Direct Taxes (CBDT) has published automated risk parameters for the upcoming faceless assessment cycle. Entities reporting substantial variations in gross profit margins without proportional turnover increases will be prioritized for digital inquiry.',
+    },
+    {
+      number: '02',
+      title: 'GST Input Tax Credit Protocols',
+      content: 'Taxpayers must reconcile supplier filings prior to the 20th of every month. Payments to vendors failing to file GSTR-1 should be conditionally paused to protect enterprise working capital from Rule 88C demand notices.',
+    },
+    {
+      number: '03',
+      title: 'FEMA & Single Master Form Timeline',
+      content: 'Foreign direct investments into Indian private companies require Form FC-GPR submission on the RBI FIRMS portal within 30 days of share allotment. Delays trigger automatic Late Submission Fee (LSF) calculation.',
+    },
+  ],
+};

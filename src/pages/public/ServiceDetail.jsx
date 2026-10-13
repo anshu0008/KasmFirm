@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import { Button } from '@mui/material';
 import { initialServices } from '../../data/mockData';
-import { BookConsultationModal } from '../../components/common/BookConsultationModal';
+import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { useConsultationModal } from '../../context/ConsultationModalContext';
 
 export const ServiceDetail = () => {
   const { slug } = useParams();
-  const [modalOpen, setModalOpen] = useState(false);
+  const { openConsultation } = useConsultationModal();
 
   const service = initialServices.find((s) => s.slug === slug);
 
@@ -30,7 +31,7 @@ export const ServiceDetail = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-[#dae2fd] text-[#00288e] text-xs font-bold uppercase tracking-wider">
-                <span className="material-symbols-outlined text-sm">{service.iconName}</span>
+                <span className="material-symbols-outlined icon-inline" aria-hidden="true">{service.iconName}</span>
                 {service.badge} Practice
               </div>
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#131b2e] tracking-tight">
@@ -43,9 +44,9 @@ export const ServiceDetail = () => {
 
             <Button
               variant="contained"
-              onClick={() => setModalOpen(true)}
+              onClick={() => openConsultation(service.title)}
               className="bg-[#00288e] hover:bg-[#1e40af] text-white font-bold px-6 py-3.5 rounded-lg shadow-md text-sm whitespace-nowrap self-start sm:self-center"
-              startIcon={<span className="material-symbols-outlined">calendar_month</span>}
+              startIcon={<span className="material-symbols-outlined icon-action" aria-hidden="true">calendar_month</span>}
             >
               Book Partner Session
             </Button>
@@ -56,48 +57,48 @@ export const ServiceDetail = () => {
       {/* Main Content Grid */}
       <section className="max-w-5xl mx-auto px-4 sm:px-8 space-y-16">
         {/* Practice Overview */}
-        <div className="bg-white p-8 sm:p-10 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-4">
+        <SurfaceCard as="section" className="p-8 sm:p-10 space-y-4">
           <h2 className="text-2xl font-bold text-[#131b2e]">Overview & Regulatory Context</h2>
           <p className="text-sm sm:text-base text-[#444653] leading-relaxed">
             {service.overview}
           </p>
-        </div>
+        </SurfaceCard>
 
         {/* Deliverables vs Problems Solved */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           {/* Deliverables */}
-          <div className="bg-white p-6 sm:p-8 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-4">
+          <SurfaceCard as="section" className="p-6 sm:p-8 space-y-4">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#00288e]">
-              <span className="material-symbols-outlined">checklist</span>
+              <span className="material-symbols-outlined icon-inline" aria-hidden="true">checklist</span>
               Scope & Core Deliverables
             </div>
             <h3 className="text-xl font-bold text-[#131b2e]">What We Deliver</h3>
             <ul className="space-y-3 pt-2">
               {service.deliverables.map((del, i) => (
                 <li key={i} className="flex items-start gap-3 text-xs sm:text-sm text-[#444653] leading-relaxed">
-                  <span className="material-symbols-outlined text-sm text-emerald-600 mt-1">check_circle</span>
+                  <span className="material-symbols-outlined icon-inline text-emerald-600 mt-0.5" aria-hidden="true">check_circle</span>
                   <span>{del}</span>
                 </li>
               ))}
             </ul>
-          </div>
+          </SurfaceCard>
 
           {/* Client Problems Addressed */}
-          <div className="bg-white p-6 sm:p-8 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-4">
+          <SurfaceCard as="section" className="p-6 sm:p-8 space-y-4">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#ba1a1a]">
-              <span className="material-symbols-outlined">report_problem</span>
+              <span className="material-symbols-outlined icon-inline" aria-hidden="true">report_problem</span>
               Pain Points Eliminated
             </div>
             <h3 className="text-xl font-bold text-[#131b2e]">Challenges We Resolve</h3>
             <ul className="space-y-3 pt-2">
               {service.clientProblemsAddressed.map((prob, i) => (
                 <li key={i} className="flex items-start gap-3 text-xs sm:text-sm text-[#444653] leading-relaxed">
-                  <span className="material-symbols-outlined text-sm text-rose-500 mt-1">cancel</span>
+                  <span className="material-symbols-outlined icon-inline text-rose-500 mt-0.5" aria-hidden="true">cancel</span>
                   <span>{prob}</span>
                 </li>
               ))}
             </ul>
-          </div>
+          </SurfaceCard>
         </div>
 
         {/* 4-Step Process Execution */}
@@ -113,14 +114,15 @@ export const ServiceDetail = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {service.processSteps.map((p) => (
-              <div
+              <SurfaceCard
+                as="article"
                 key={p.step}
-                className="bg-white p-6 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-3 relative"
+                className="p-6 space-y-3 relative"
               >
                 <div className="text-2xl font-extrabold text-[#00288e]">{p.step}</div>
                 <h4 className="font-bold text-base text-[#131b2e]">{p.title}</h4>
                 <p className="text-xs text-[#565e74] leading-relaxed">{p.description}</p>
-              </div>
+              </SurfaceCard>
             ))}
           </div>
         </div>
@@ -128,14 +130,14 @@ export const ServiceDetail = () => {
         {/* Benefits & Value Proposition */}
         <div className="bg-[#131b2e] text-white p-8 sm:p-10 rounded-2xl space-y-6 shadow-xl">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#D4AF37]">
-            <span className="material-symbols-outlined text-base">verified</span>
+            <span className="material-symbols-outlined icon-inline" aria-hidden="true">verified</span>
             Strategic ROI
           </div>
           <h3 className="text-2xl font-bold text-white">The KASM Advantage in {service.title}</h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-2">
             {service.benefits.map((ben, i) => (
               <div key={i} className="p-4 bg-slate-800/60 rounded-xl border border-slate-700 space-y-2">
-                <span className="material-symbols-outlined text-2xl text-[#D4AF37]">star</span>
+                <span className="material-symbols-outlined icon-action text-[#D4AF37]" aria-hidden="true">star</span>
                 <p className="text-xs text-slate-200 leading-relaxed font-medium">{ben}</p>
               </div>
             ))}
@@ -153,7 +155,7 @@ export const ServiceDetail = () => {
           <div className="pt-2">
             <Button
               variant="contained"
-              onClick={() => setModalOpen(true)}
+              onClick={() => openConsultation(service.title)}
               className="bg-[#00288e] text-white font-bold px-8 py-3 rounded-lg shadow-md"
             >
               Book Partner Session for {service.title}
@@ -162,12 +164,6 @@ export const ServiceDetail = () => {
         </div>
       </section>
 
-      {/* Global Consultation Modal */}
-      <BookConsultationModal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        preselectedService={service.title}
-      />
     </div>
   );
 };

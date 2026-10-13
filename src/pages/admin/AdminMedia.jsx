@@ -1,81 +1,85 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { TextField, Button, Snackbar, Alert, CircularProgress, Chip, IconButton } from '@mui/material';
+import { MediaGridSkeleton } from '../../components/ui/Skeleton';
 import { api } from '../../services/api';
-import { supabaseClientManager } from '../../services/supabase/supabaseClient';
+import { useDeleteMedia, useMedia, useUploadMedia, useUploadMediaFile } from '../../services/query/useApiQueries';
 
 export const AdminMedia = () => {
-  const [images, setImages] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [uploading, setUploading] = useState(false);
+  const mediaQuery = useMedia();
+  const uploadMedia = useUploadMedia();
+  const uploadMediaFile = useUploadMediaFile();
+  const deleteMedia = useDeleteMedia();
+  const images = mediaQuery.data || [];
+  const [refreshing, setRefreshing] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newUrl, setNewUrl] = useState('');
-  const [category, setCategory] = useState('Insight Hero');
   const [toast, setToast] = useState(null);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef(null);
+  const category = 'Insight Hero';
 
-  const isSupabaseReady = supabaseClientManager.isConfigured();
-
-  const loadMedia = async () => {
-    try {
-      setLoading(true);
-      const data = await api.media.getAll();
-      setImages(data || []);
-    } catch (err) {
-      console.warn('Failed to load media:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const isSupabaseReady = api.auth.isConfigured();
+  const uploading = uploadMedia.isPending || uploadMediaFile.isPending;
+  const loading = mediaQuery.isPending || refreshing;
 
   useEffect(() => {
-    loadMedia();
-  }, []);
+    if (mediaQuery.isError) {
+      console.warn('Failed to load media:', mediaQuery.error);
+    }
+  }, [mediaQuery.isError, mediaQuery.error]);
+
+  const loadMedia = async () => {
+    setRefreshing(true);
+    try {
+      await mediaQuery.refetch();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const handleAddMediaUrl = async (e) => {
     e.preventDefault();
     if (!newUrl) return;
     try {
-      setUploading(true);
-      const created = await api.media.upload(newTitle || 'Corporate Asset', newUrl, category);
-      setImages([created, ...images]);
+      await uploadMedia.mutateAsync({
+        title: newTitle || 'Corporate Asset',
+        url: newUrl,
+        category,
+      });
       setNewTitle('');
       setNewUrl('');
       setToast('Media asset registered successfully');
     } catch (err) {
       setToast(err.message || 'Failed to add image');
-    } finally {
-      setUploading(false);
     }
   };
 
   const handleFileUpload = async (files) => {
     if (!files || files.length === 0) return;
-    setUploading(true);
     let count = 0;
     try {
       for (const file of Array.from(files)) {
         if (!file.type.startsWith('image/')) continue;
-        const asset = await api.media.uploadFile(file, newTitle || file.name.replace(/\.[^/.]+$/, ''), category);
-        setImages((prev) => [asset, ...prev]);
+        await uploadMediaFile.mutateAsync({
+          file,
+          title: newTitle || file.name.replace(/\.[^/.]+$/, ''),
+          category,
+        });
         count++;
       }
       setToast(`${count} image(s) uploaded and stored successfully.`);
       setNewTitle('');
     } catch (err) {
       setToast(err.message || 'Upload error');
-    } finally {
-      setUploading(false);
     }
   };
 
   const handleDelete = async (id) => {
     if (!window.confirm('Are you sure you want to remove this media asset?')) return;
     try {
-      await api.media.delete(id);
-      setImages(images.filter((img) => img.id !== id));
+      await deleteMedia.mutateAsync(id);
       setToast('Image asset removed.');
-    } catch (err) {
+    } catch (_err) {
       setToast('Failed to delete asset');
     }
   };
@@ -219,9 +223,7 @@ export const AdminMedia = () => {
         </div>
 
         {loading ? (
-          <div className="py-12 text-center text-slate-400">
-            <CircularProgress size={28} />
-          </div>
+          <MediaGridSkeleton />
         ) : images.length === 0 ? (
           <div className="p-8 text-center bg-white rounded-2xl border border-slate-200 text-slate-500 text-xs">
             No media assets found. Upload or register an image URL above.

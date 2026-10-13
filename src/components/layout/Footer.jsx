@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { initialServices } from '../../data/mockData';
+import { initialServices, offices } from '../../data/mockData';
 import { NewsletterSubscribeForm } from '../common/NewsletterSubscribeForm';
 
 export const Footer = () => {
@@ -97,18 +97,12 @@ export const Footer = () => {
               Mumbai Offices
             </h4>
             <div className="space-y-4 text-xs text-slate-400">
-              <div>
-                <div className="font-semibold text-slate-200">Andheri (Headquarters)</div>
-                <p className="text-[11px] text-slate-400">402, Lotus Corporate Park, Off Western Express Highway, Andheri (E), Mumbai 400063</p>
-              </div>
-              <div>
-                <div className="font-semibold text-slate-200">Vashi (Navi Mumbai)</div>
-                <p className="text-[11px] text-slate-400">704, Real Tech Park, Sector 30A, Vashi, Navi Mumbai 400703</p>
-              </div>
-              <div>
-                <div className="font-semibold text-slate-200">Thane (Wagle Estate)</div>
-                <p className="text-[11px] text-slate-400">B-301, Road No. 16, Wagle Industrial Estate, Thane 400604</p>
-              </div>
+              {offices.map((office) => (
+                <div key={office.id}>
+                  <div className="font-semibold text-slate-200">{office.shortName}</div>
+                  <p className="text-[11px] text-slate-400">{office.footerAddress}</p>
+                </div>
+              ))}
             </div>
           </div>
         </div>

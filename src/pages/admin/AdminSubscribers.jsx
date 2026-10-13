@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Table,
   TableBody,
@@ -18,35 +18,33 @@ import {
   Snackbar,
   Alert,
 } from '@mui/material';
-import { api } from '../../services/api';
+import {
+  useAddSubscriber,
+  useDeleteSubscriber,
+  useSubscribers,
+  useToggleSubscriberStatus,
+} from '../../services/query/useApiQueries';
 import { validateEmailFormat } from '../../utils/emailValidator';
+import { TableSkeleton } from '../../components/ui/Skeleton';
 
 export const AdminSubscribers = () => {
-  const [subscribers, setSubscribers] = useState([]);
+  const { data: subscribers = [], isPending } = useSubscribers();
+  const addSubscriber = useAddSubscriber();
+  const toggleSubscriberStatus = useToggleSubscriberStatus();
+  const deleteSubscriber = useDeleteSubscriber();
   const [search, setSearch] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
 
-  const loadSubscribers = async () => {
-    const data = await api.subscribers.getAll();
-    setSubscribers(data);
-  };
-
-  useEffect(() => {
-    loadSubscribers();
-  }, []);
-
   const handleToggleStatus = async (sub) => {
-    const updated = await api.subscribers.toggleStatus(sub.id);
+    const updated = await toggleSubscriberStatus.mutateAsync(sub.id);
     setToastMessage(`Subscriber updated to ${updated.status}`);
-    loadSubscribers();
   };
 
   const handleDelete = async (id) => {
-    await api.subscribers.delete(id);
+    await deleteSubscriber.mutateAsync(id);
     setToastMessage('Subscriber removed');
-    loadSubscribers();
   };
 
   const handleAddSubscriber = async (e) => {
@@ -57,11 +55,10 @@ export const AdminSubscribers = () => {
       return;
     }
     try {
-      await api.subscribers.subscribe(check.cleanEmail, 'Admin Manual Add');
+      await addSubscriber.mutateAsync({ email: check.cleanEmail, source: 'Admin Manual Add' });
       setToastMessage(`Added ${check.cleanEmail} to subscriber list`);
       setNewEmail('');
       setAddModalOpen(false);
-      loadSubscribers();
     } catch (err) {
       setToastMessage(err.message || 'Failed to add subscriber');
     }
@@ -163,7 +160,9 @@ export const AdminSubscribers = () => {
               </TableRow>
             </TableHead>
             <TableBody>
-              {filtered.map((sub) => (
+              {isPending ? (
+                <TableSkeleton rows={6} columns={5} />
+              ) : filtered.map((sub) => (
                 <TableRow key={sub.id} hover>
                   <TableCell>
                     <div className="font-bold text-xs sm:text-sm text-[#131b2e]">{sub.email}</div>
@@ -213,7 +212,7 @@ export const AdminSubscribers = () => {
                 </TableRow>
               ))}
 
-              {filtered.length === 0 && (
+              {!isPending && filtered.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={5} align="center" className="py-8 text-xs text-slate-400">
                     No matching subscribers.

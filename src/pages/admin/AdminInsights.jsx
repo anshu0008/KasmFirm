@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Table,
@@ -18,13 +18,16 @@ import {
   DialogContent,
   DialogActions,
 } from '@mui/material';
-import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useDeleteInsight, useInsights, useUpdateInsight } from '../../services/query/useInsights';
+import { TableSkeleton } from '../../components/ui/Skeleton';
 
 export const AdminInsights = () => {
   const { hasPermission } = useAuth();
   const navigate = useNavigate();
-  const [insights, setInsights] = useState([]);
+  const { data: insights = [], isPending } = useInsights();
+  const deleteInsight = useDeleteInsight();
+  const updateInsight = useUpdateInsight();
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
@@ -32,29 +35,21 @@ export const AdminInsights = () => {
 
   const canPublish = hasPermission('publish_insights');
 
-  const loadInsights = async () => {
-    const data = await api.insights.getAll();
-    setInsights(data);
-  };
-
-  useEffect(() => {
-    loadInsights();
-  }, []);
-
   const handleDelete = async () => {
     if (!deleteTargetId) return;
-    await api.insights.delete(deleteTargetId);
+    await deleteInsight.mutateAsync(deleteTargetId);
     setDeleteTargetId(null);
-    loadInsights();
   };
 
   const handleTogglePublish = async (insight) => {
     const newStatus = insight.status === 'Published' ? 'Draft' : 'Published';
-    await api.insights.update(insight.id, {
-      status: newStatus,
-      publishAt: newStatus === 'Published' ? new Date().toISOString() : insight.publishAt,
+    await updateInsight.mutateAsync({
+      id: insight.id,
+      updates: {
+        status: newStatus,
+        publishAt: newStatus === 'Published' ? new Date().toISOString() : insight.publishAt,
+      },
     });
-    loadInsights();
   };
 
   const filtered = insights.filter((item) => {
@@ -156,7 +151,9 @@ export const AdminInsights = () => {
               </TableRow>
             </TableHead>
             <TableBody>
-              {filtered.map((item) => (
+              {isPending ? (
+                <TableSkeleton rows={6} columns={5} />
+              ) : filtered.map((item) => (
                 <TableRow key={item.id} hover>
                   <TableCell>
                     <div className="flex items-center gap-3">
@@ -266,7 +263,7 @@ export const AdminInsights = () => {
                 </TableRow>
               ))}
 
-              {filtered.length === 0 && (
+              {!isPending && filtered.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={5} align="center" className="py-8 text-xs text-slate-400">
                     No matching articles found.

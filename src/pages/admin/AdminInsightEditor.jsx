@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   TextField,
@@ -10,8 +10,12 @@ import {
   Switch,
   FormControlLabel,
 } from '@mui/material';
-import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useCreateInsight, useInsight, useUpdateInsight } from '../../services/query/useInsights';
+import { useUploadMediaFile } from '../../services/query/useApiQueries';
+import { insightImagePresets } from '../../data/mockData';
+import { InsightCategories } from '../../types';
+import { EditorSkeleton } from '../../components/ui/Skeleton';
 
 export const AdminInsightEditor = () => {
   const { id } = useParams();
@@ -24,9 +28,7 @@ export const AdminInsightEditor = () => {
   const [slug, setSlug] = useState('');
   const [category, setCategory] = useState('GST');
   const [summary, setSummary] = useState('');
-  const [featuredImage, setFeaturedImage] = useState(
-    'https://lh3.googleusercontent.com/aida-public/AB6AXuCBPyI80Vbn2G4VJZJ6Sw0x81qyPJ38otjhh3Ls0Gpwj7Bf27RXSs4vW_0OloTqVlWfMOYGZ3iJFiUTjlCQ46KF-fg6OTMb8s47rYx7QT3XLbhptDmn925gjHFIa_z_A933i9ld_sBgEgVGqPuK8ZhS7x8H_iTKp3w-2olvNW-qoaLC2emgw74lCJnbx6vmxCPkYyELWycwgIYKcq2rseid6MFy2gbfPE7hQQ65qsRmOZCTfm2J7IR9mQ'
-  );
+  const [featuredImage, setFeaturedImage] = useState(insightImagePresets[1].url);
   const [newsSource, setNewsSource] = useState('CBIC Notification / Supreme Court Ruling');
   const [newsDate, setNewsDate] = useState('Current Financial Quarter');
   const [firmTake, setFirmTake] = useState('');
@@ -43,69 +45,37 @@ export const AdminInsightEditor = () => {
   const [featured, setFeatured] = useState(false);
   const [isDailyTake, setIsDailyTake] = useState(false);
 
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [imageUploading, setImageUploading] = useState(false);
-  const imageInputRef = React.useRef(null);
-
-  const categories = [
-    'GST',
-    'Tax',
-    'Audit',
-    'Corporate Law',
-    'Strategy',
-    'Startup Advisory',
-    'Regulatory Updates',
-    'Finance',
-    'Markets',
-    'Economy',
-  ];
-
-  const presetImages = [
-    {
-      label: 'Corporate Boardroom',
-      url: 'https://lh3.googleusercontent.com/aida-public/AB6AXuD-lZTBtv5L_uS443Ovc71urJK0-tUv_jCjXSgq8RS8X9OYMdPZgTosmgX81wgXCt2qbuLtCC36edhVfdUrRLpw1q-BJdevDG2tdnG1EFVsEPLANWeDXIC_dqN-8ZMXiWhxeJR6Aqso0mrGbSKPxmDRzhUCVTnk4cZoJz12icqSoKOgoGITK2FGjtiiXlfqV6AyV-0mkDz2m8cK45OIW8jIW2j_I833bsf-MHQfcmKec-HEuyML7tX6Ig',
-    },
-    {
-      label: 'Financial Audit Meeting',
-      url: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCBPyI80Vbn2G4VJZJ6Sw0x81qyPJ38otjhh3Ls0Gpwj7Bf27RXSs4vW_0OloTqVlWfMOYGZ3iJFiUTjlCQ46KF-fg6OTMb8s47rYx7QT3XLbhptDmn925gjHFIa_z_A933i9ld_sBgEgVGqPuK8ZhS7x8H_iTKp3w-2olvNW-qoaLC2emgw74lCJnbx6vmxCPkYyELWycwgIYKcq2rseid6MFy2gbfPE7hQQ65qsRmOZCTfm2J7IR9mQ',
-    },
-    {
-      label: 'Direct Tax Documents',
-      url: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=1000&auto=format&fit=crop&q=80',
-    },
-    {
-      label: 'Analytics & Tech',
-      url: 'https://images.unsplash.com/photo-1551836022-d5d88e9218df?w=1000&auto=format&fit=crop&q=80',
-    },
-  ];
+  const imageInputRef = useRef(null);
+  const formHydratedId = useRef(null);
+  const insightQuery = useInsight(isEditMode ? id : undefined);
+  const createInsight = useCreateInsight();
+  const updateInsight = useUpdateInsight();
+  const uploadMediaFile = useUploadMediaFile();
+  const loading = createInsight.isPending || updateInsight.isPending;
+  const imageUploading = uploadMediaFile.isPending;
 
   useEffect(() => {
-    if (isEditMode && id) {
-      const fetchItem = async () => {
-        const item = await api.insights.getBySlug(id);
-        if (item) {
-          setTitle(item.title);
-          setSlug(item.slug);
-          setCategory(item.category);
-          setSummary(item.summary);
-          setFeaturedImage(item.featuredImage);
-          setNewsSource(item.newsSource || '');
-          setNewsDate(item.newsDate || '');
-          setFirmTake(item.firmTake);
-          setKeyImplications(item.keyImplications || []);
-          setContent(item.content);
-          setTagsInput(item.tags.join(', '));
-          setStatus(item.status);
-          setPublishAtDate(item.publishAt ? item.publishAt.split('T')[0] : new Date().toISOString().split('T')[0]);
-          setReadTime(item.readTimeMinutes);
-          setFeatured(!!item.featured);
-          setIsDailyTake(!!item.isDailyTake);
-        }
-      };
-      fetchItem();
-    }
-  }, [id, isEditMode]);
+    const item = insightQuery.data;
+    if (!isEditMode || !id || !item || formHydratedId.current === id) return;
+    formHydratedId.current = id;
+    setTitle(item.title);
+    setSlug(item.slug);
+    setCategory(item.category);
+    setSummary(item.summary);
+    setFeaturedImage(item.featuredImage);
+    setNewsSource(item.newsSource || '');
+    setNewsDate(item.newsDate || '');
+    setFirmTake(item.firmTake);
+    setKeyImplications(item.keyImplications || []);
+    setContent(item.content);
+    setTagsInput(item.tags.join(', '));
+    setStatus(item.status);
+    setPublishAtDate(item.publishAt ? item.publishAt.split('T')[0] : new Date().toISOString().split('T')[0]);
+    setReadTime(item.readTimeMinutes);
+    setFeatured(!!item.featured);
+    setIsDailyTake(!!item.isDailyTake);
+  }, [id, insightQuery.data, isEditMode]);
 
   const handleTitleChange = (e) => {
     const val = e.target.value;
@@ -138,7 +108,6 @@ export const AdminInsightEditor = () => {
       return;
     }
 
-    setLoading(true);
     setError(null);
 
     const tagsArray = tagsInput
@@ -173,17 +142,19 @@ export const AdminInsightEditor = () => {
 
     try {
       if (isEditMode && id) {
-        await api.insights.update(id, payload);
+        await updateInsight.mutateAsync({ id, updates: payload });
       } else {
-        await api.insights.create(payload);
+        await createInsight.mutateAsync(payload);
       }
       navigate('/admin/insights');
     } catch (err) {
       setError(err?.message || 'Failed to save insight publication');
-    } finally {
-      setLoading(false);
     }
   };
+
+  if (isEditMode && insightQuery.isLoading) {
+    return <EditorSkeleton />;
+  }
 
   return (
     <div className="space-y-6 pb-16 max-w-5xl mx-auto">
@@ -265,7 +236,7 @@ export const AdminInsightEditor = () => {
               value={category}
               onChange={(e) => setCategory(e.target.value)}
             >
-              {categories.map((c) => (
+              {InsightCategories.map((c) => (
                 <MenuItem key={c} value={c}>
                   {c}
                 </MenuItem>
@@ -300,14 +271,15 @@ export const AdminInsightEditor = () => {
               onChange={async (e) => {
                 const file = e.target.files?.[0];
                 if (!file) return;
-                setImageUploading(true);
                 try {
-                  const uploaded = await api.media.uploadFile(file, title || 'Insight Cover', 'Insight Hero');
+                  const uploaded = await uploadMediaFile.mutateAsync({
+                    file,
+                    title: title || 'Insight Cover',
+                    category: 'Insight Hero',
+                  });
                   setFeaturedImage(uploaded.url);
                 } catch (err) {
                   setError('Failed to upload image: ' + err.message);
-                } finally {
-                  setImageUploading(false);
                 }
               }}
             />
@@ -336,7 +308,7 @@ export const AdminInsightEditor = () => {
           <div>
             <span className="text-xs font-semibold text-[#565e74] mr-2">Curated Editorial Photography:</span>
             <div className="flex flex-wrap gap-2 mt-2">
-              {presetImages.map((img, idx) => (
+              {insightImagePresets.map((img, idx) => (
                 <button
                   key={idx}
                   type="button"

@@ -1,14 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { api } from '../../services/api';
+import { useConsultations } from '../../services/query/useApiQueries';
+import { AdminShellSkeleton } from '../ui/Skeleton';
 
 export const AdminLayout = () => {
   const { user, isAuthenticated, isLoading, logout, hasPermission } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [newInquiriesCount, setNewInquiriesCount] = useState(0);
+  const { data: consultations = [] } = useConsultations();
+  const newInquiriesCount = consultations.filter((item) => item.status === 'New').length;
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -16,24 +18,8 @@ export const AdminLayout = () => {
     }
   }, [isAuthenticated, isLoading, navigate]);
 
-  useEffect(() => {
-    const fetchCounts = async () => {
-      const cons = await api.consultations.getAll();
-      const newItems = cons.filter((c) => c.status === 'New').length;
-      setNewInquiriesCount(newItems);
-    };
-    fetchCounts();
-  }, [location.pathname]);
-
   if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#fbf8ff]">
-        <div className="text-center space-y-3">
-          <div className="w-10 h-10 border-4 border-[#00288e] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm font-semibold text-[#131b2e]">Authenticating Firm Staff...</p>
-        </div>
-      </div>
-    );
+    return <AdminShellSkeleton />;
   }
 
   if (!isAuthenticated) {

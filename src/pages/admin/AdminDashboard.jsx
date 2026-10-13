@@ -1,40 +1,30 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button, MenuItem, Select } from '@mui/material';
-import { api } from '../../services/api';
+import { SurfaceCard } from '../../components/ui/SurfaceCard';
 import { useAuth } from '../../context/AuthContext';
+import { useConsultations, useNewsletters, useSubscribers, useUpdateConsultationStatus } from '../../services/query/useApiQueries';
+import { useInsights } from '../../services/query/useInsights';
+import { DashboardSkeleton, LoadingRegion } from '../../components/ui/Skeleton';
 
 export const AdminDashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [insights, setInsights] = useState([]);
-  const [newsletters, setNewsletters] = useState([]);
-  const [subscribers, setSubscribers] = useState([]);
-  const [consultations, setConsultations] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  const loadData = async () => {
-    setLoading(true);
-    const [ins, nls, subs, cons] = await Promise.all([
-      api.insights.getAll(),
-      api.newsletters.getAll(),
-      api.subscribers.getAll(),
-      api.consultations.getAll(),
-    ]);
-    setInsights(ins);
-    setNewsletters(nls);
-    setSubscribers(subs);
-    setConsultations(cons);
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    loadData();
-  }, []);
+  const insightsQuery = useInsights();
+  const newslettersQuery = useNewsletters();
+  const subscribersQuery = useSubscribers();
+  const consultationsQuery = useConsultations();
+  const updateConsultationStatus = useUpdateConsultationStatus();
+  const insights = insightsQuery.data || [];
+  const newsletters = newslettersQuery.data || [];
+  const subscribers = subscribersQuery.data || [];
+  const consultations = consultationsQuery.data || [];
+  const loading = [insightsQuery, newslettersQuery, subscribersQuery, consultationsQuery].some(
+    (query) => query.isPending
+  );
 
   const handleStatusChange = async (id, newStatus) => {
-    await api.consultations.updateStatus(id, newStatus);
-    loadData();
+    await updateConsultationStatus.mutateAsync({ id, status: newStatus });
   };
 
   const activeSubsCount = subscribers.filter((s) => s.status === 'Active').length;
@@ -44,9 +34,9 @@ export const AdminDashboard = () => {
 
   if (loading) {
     return (
-      <div className="py-20 flex justify-center">
-        <div className="w-10 h-10 border-4 border-[#00288e] border-t-transparent rounded-full animate-spin" />
-      </div>
+      <LoadingRegion label="Loading dashboard">
+        <DashboardSkeleton />
+      </LoadingRegion>
     );
   }
 
@@ -90,7 +80,7 @@ export const AdminDashboard = () => {
       {/* KPI Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {/* Metric 1 */}
-        <div className="bg-white p-6 rounded-2xl border border-[#e3e1eb] luxury-card-shadow flex items-center justify-between">
+        <SurfaceCard className="p-6 flex items-center justify-between">
           <div>
             <div className="text-xs font-semibold text-[#565e74]">Active Subscribers</div>
             <div className="text-3xl font-extrabold text-[#131b2e] mt-1">{activeSubsCount}</div>
@@ -101,10 +91,10 @@ export const AdminDashboard = () => {
           <div className="w-12 h-12 rounded-xl bg-[#dae2fd] text-[#00288e] flex items-center justify-center">
             <span className="material-symbols-outlined text-2xl">mark_email_read</span>
           </div>
-        </div>
+        </SurfaceCard>
 
         {/* Metric 2 */}
-        <div className="bg-white p-6 rounded-2xl border border-[#e3e1eb] luxury-card-shadow flex items-center justify-between">
+        <SurfaceCard className="p-6 flex items-center justify-between">
           <div>
             <div className="text-xs font-semibold text-[#565e74]">Published Articles</div>
             <div className="text-3xl font-extrabold text-[#131b2e] mt-1">{publishedInsightsCount}</div>
@@ -115,10 +105,10 @@ export const AdminDashboard = () => {
           <div className="w-12 h-12 rounded-xl bg-[#f4f2fc] text-[#00288e] flex items-center justify-center">
             <span className="material-symbols-outlined text-2xl">article</span>
           </div>
-        </div>
+        </SurfaceCard>
 
         {/* Metric 3 */}
-        <div className="bg-white p-6 rounded-2xl border border-[#e3e1eb] luxury-card-shadow flex items-center justify-between">
+        <SurfaceCard className="p-6 flex items-center justify-between">
           <div>
             <div className="text-xs font-semibold text-[#565e74]">Inquiries Received</div>
             <div className="text-3xl font-extrabold text-[#131b2e] mt-1">{consultations.length}</div>
@@ -129,10 +119,10 @@ export const AdminDashboard = () => {
           <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
             <span className="material-symbols-outlined text-2xl">contact_phone</span>
           </div>
-        </div>
+        </SurfaceCard>
 
         {/* Metric 4 */}
-        <div className="bg-white p-6 rounded-2xl border border-[#e3e1eb] luxury-card-shadow flex items-center justify-between">
+        <SurfaceCard className="p-6 flex items-center justify-between">
           <div>
             <div className="text-xs font-semibold text-[#565e74]">Scheduled Campaigns</div>
             <div className="text-3xl font-extrabold text-[#131b2e] mt-1">{scheduledNlCount}</div>
@@ -143,13 +133,13 @@ export const AdminDashboard = () => {
           <div className="w-12 h-12 rounded-xl bg-[#dae2fd] text-[#00288e] flex items-center justify-center">
             <span className="material-symbols-outlined text-2xl">schedule_send</span>
           </div>
-        </div>
+        </SurfaceCard>
       </div>
 
       {/* Two Columns: Recent Inquiries & Recent Insights */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Col: Recent Consultation Inquiries */}
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-[#e3e1eb] luxury-card-shadow p-6 space-y-4">
+        <SurfaceCard as="section" className="lg:col-span-7 p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-bold text-lg text-[#131b2e]">Recent Consultation Requests</h3>
@@ -194,10 +184,10 @@ export const AdminDashboard = () => {
               </div>
             ))}
           </div>
-        </div>
+        </SurfaceCard>
 
         {/* Right Col: Recent Insight Publications */}
-        <div className="lg:col-span-5 bg-white rounded-2xl border border-[#e3e1eb] luxury-card-shadow p-6 space-y-4">
+        <SurfaceCard as="section" className="lg:col-span-5 p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-bold text-lg text-[#131b2e]">Recent Articles</h3>
@@ -233,7 +223,7 @@ export const AdminDashboard = () => {
               </div>
             ))}
           </div>
-        </div>
+        </SurfaceCard>
       </div>
     </div>
   );

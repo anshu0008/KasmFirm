@@ -11,7 +11,7 @@ export const InsightCategories = [
   'FEMA & Cross-Border',
 ];
 
-export const NewsletterStatuses = ['Draft', 'Scheduled', 'Sent'];
+export const NewsletterStatuses = ['Draft', 'Scheduled', 'Sending', 'Sent', 'Failed'];
 
 export const ConsultationStatuses = ['New', 'In Progress', 'Contacted', 'Completed', 'Archived'];
 
@@ -66,3 +66,62 @@ export const DefaultRolePermissions = {
 };
 
 export const RolePermissions = DefaultRolePermissions;
+
+export const InsightStatuses = ['Draft', 'Scheduled', 'Published', 'Archived'];
+
+export const normalizeAuthor = (author) => {
+  if (author && typeof author === 'object') {
+    return {
+      name: author.name || 'KASM Editorial Desk',
+      role: author.role || 'Chartered Accountants',
+      image: author.image || author.avatarUrl || '',
+    };
+  }
+  return {
+    name: author || 'KASM Editorial Desk',
+    role: 'Chartered Accountants',
+    image: '',
+  };
+};
+
+export const normalizeInsight = (item = {}) => {
+  const readTimeMinutes = Number(
+    item.readTimeMinutes || String(item.readTime || '').match(/\d+/)?.[0] || 5,
+  );
+  return {
+    ...item,
+    author: normalizeAuthor(item.author),
+    featuredImage: item.featuredImage || item.coverImage || '',
+    readTimeMinutes,
+    tags: Array.isArray(item.tags) ? item.tags : [],
+    keyImplications: Array.isArray(item.keyImplications) ? item.keyImplications : [],
+    featured: Boolean(item.featured),
+    isDailyTake: Boolean(item.isDailyTake),
+    status: item.status || 'Draft',
+  };
+};
+
+export const normalizeNewsletter = (item = {}) => ({
+  ...item,
+  title: item.title || item.subject || '',
+  previewText: item.previewText || item.introduction || '',
+  introduction: item.introduction || item.previewText || '',
+  content: item.content || item.contentText || '',
+  contentText: item.contentText || item.content || '',
+  contentHtml: item.contentHtml || '',
+  audience: item.audience || 'All Active Subscribers',
+  status: item.status || 'Draft',
+  recipientCount: Number(item.recipientCount || 0),
+});
+
+export const isValidConsultationTransition = (currentStatus, nextStatus) => {
+  if (nextStatus === 'Archived') return ConsultationStatuses.includes(currentStatus);
+  const allowed = {
+    New: ['New', 'In Progress'],
+    'In Progress': ['In Progress', 'Contacted', 'Completed'],
+    Contacted: ['Contacted', 'In Progress', 'Completed'],
+    Completed: ['Completed'],
+    Archived: ['Archived'],
+  };
+  return Boolean(allowed[currentStatus]?.includes(nextStatus));
+};

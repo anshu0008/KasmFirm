@@ -2,17 +2,17 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button, IconButton, Menu, MenuItem } from '@mui/material';
 import { useAuth } from '../../context/AuthContext';
+import { useConsultationModal } from '../../context/ConsultationModalContext';
 import { initialServices } from '../../data/mockData';
-import { BookConsultationModal } from '../common/BookConsultationModal';
 
 export const Navbar = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { isAuthenticated, user, logout } = useAuth();
+  const { openConsultation } = useConsultationModal();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [servicesAnchorEl, setServicesAnchorEl] = useState(null);
-  const [consultationModalOpen, setConsultationModalOpen] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -50,19 +50,19 @@ export const Navbar = () => {
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
           <div className="flex items-center gap-4 text-[11px] sm:text-xs">
             <span className="flex items-center gap-1">
-              <span className="material-symbols-outlined text-sm text-[#D4AF37]">verified</span>
+              <span className="material-symbols-outlined icon-inline text-[#D4AF37]" aria-hidden="true">verified</span>
               ICAI Registered Firm (FRN: 148920W)
             </span>
             <span className="hidden md:inline-block text-slate-500">•</span>
             <span className="hidden md:flex items-center gap-1">
-              <span className="material-symbols-outlined text-sm text-[#3755c3]">location_on</span>
+              <span className="material-symbols-outlined icon-inline text-[#3755c3]" aria-hidden="true">location_on</span>
               Mumbai | Navi Mumbai | Thane
             </span>
           </div>
 
           <div className="flex items-center gap-4 text-[11px] sm:text-xs">
             <a href="tel:+912248900123" className="hover:text-white transition-colors flex items-center gap-1">
-              <span className="material-symbols-outlined text-sm">call</span>
+              <span className="material-symbols-outlined icon-inline" aria-hidden="true">call</span>
               +91 (022) 4890-0123
             </a>
             <span className="text-slate-600">|</span>
@@ -72,7 +72,7 @@ export const Navbar = () => {
                   to="/admin"
                   className="bg-[#00288e] text-white px-2.5 py-0.5 rounded font-semibold hover:bg-[#1e40af] transition-colors flex items-center gap-1"
                 >
-                  <span className="material-symbols-outlined text-xs">dashboard</span>
+                  <span className="material-symbols-outlined icon-inline" aria-hidden="true">dashboard</span>
                   Admin Dashboard ({user?.name.split(' ')[0]})
                 </Link>
                 <button
@@ -88,7 +88,7 @@ export const Navbar = () => {
                 to="/admin/login"
                 className="text-slate-400 hover:text-slate-200 transition-colors flex items-center gap-1"
               >
-                <span className="material-symbols-outlined text-xs">lock</span>
+                <span className="material-symbols-outlined icon-inline" aria-hidden="true">lock</span>
                 Employee & Admin Portal
               </Link>
             )}
@@ -133,7 +133,7 @@ export const Navbar = () => {
                       }`}
                     >
                       <span>Services</span>
-                      <span className="material-symbols-outlined text-lg">keyboard_arrow_down</span>
+                      <span className="material-symbols-outlined icon-inline" aria-hidden="true">keyboard_arrow_down</span>
                     </button>
                     <Menu
                       anchorEl={servicesAnchorEl}
@@ -159,7 +159,7 @@ export const Navbar = () => {
                           onClick={() => handleSelectService(srv.slug)}
                           className="py-2.5 flex items-center gap-3 text-sm hover:bg-[#f4f2fc]"
                         >
-                          <span className="material-symbols-outlined text-[#00288e] text-lg">
+                          <span className="material-symbols-outlined icon-inline text-[#00288e]" aria-hidden="true">
                             {srv.iconName}
                           </span>
                           <div>
@@ -175,7 +175,7 @@ export const Navbar = () => {
                           className="text-xs font-bold text-[#00288e] hover:underline flex items-center justify-center gap-1"
                         >
                           View All 8 Practice Areas
-                          <span className="material-symbols-outlined text-xs">arrow_forward</span>
+                          <span className="material-symbols-outlined icon-inline" aria-hidden="true">arrow_forward</span>
                         </Link>
                       </div>
                     </Menu>
@@ -199,45 +199,37 @@ export const Navbar = () => {
             })}
           </nav>
 
-          {/* Action CTAs */}
-          <div className="hidden sm:flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <Button
               id="navbar-book-consultation-btn"
               variant="contained"
-              onClick={() => setConsultationModalOpen(true)}
-              className="bg-[#00288e] hover:bg-[#1e40af] text-white text-xs font-bold px-4 py-2.5 rounded-lg shadow-sm"
-              startIcon={<span className="material-symbols-outlined text-base">calendar_add_on</span>}
+              onClick={() => openConsultation()}
+              className="bg-[#00288e] hover:bg-[#1e40af] text-white text-xs font-bold px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg shadow-sm"
+              startIcon={<span className="material-symbols-outlined icon-action" aria-hidden="true">calendar_add_on</span>}
             >
-              Book Consultation
+              <span className="sm:hidden">Consult</span>
+              <span className="hidden sm:inline">Book Consultation</span>
             </Button>
-          </div>
-
-          {/* Mobile Menu Toggle */}
-          <div className="flex items-center gap-2 lg:hidden">
-            <Button
-              size="small"
-              variant="contained"
-              onClick={() => setConsultationModalOpen(true)}
-              className="bg-[#00288e] text-white text-xs font-bold px-3 py-1.5 rounded sm:hidden"
-            >
-              Consult
-            </Button>
-            <IconButton
-              id="mobile-menu-toggle-btn"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="text-[#131b2e]"
-              aria-label="Toggle navigation menu"
-            >
-              <span className="material-symbols-outlined text-2xl">
-                {mobileMenuOpen ? 'close' : 'menu'}
-              </span>
-            </IconButton>
+            <div className="lg:hidden">
+              <IconButton
+                id="mobile-menu-toggle-btn"
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="text-[#131b2e]"
+                aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                aria-expanded={mobileMenuOpen}
+                aria-controls="mobile-navigation"
+              >
+                <span className="material-symbols-outlined icon-action" aria-hidden="true">
+                  {mobileMenuOpen ? 'close' : 'menu'}
+                </span>
+              </IconButton>
+            </div>
           </div>
         </div>
 
         {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden bg-white border-b border-[#e3e1eb] px-6 py-5 space-y-4 shadow-lg animate-fadeIn">
+          <div id="mobile-navigation" className="lg:hidden bg-white border-b border-[#e3e1eb] px-6 py-5 space-y-4 shadow-lg animate-fadeIn">
             {navLinks.map((link) => (
               <div key={link.path}>
                 <Link
@@ -249,22 +241,11 @@ export const Navbar = () => {
                 </Link>
               </div>
             ))}
-            <div className="pt-2 border-t border-slate-100 flex flex-col gap-2">
-              <Button
-                variant="contained"
-                fullWidth
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setConsultationModalOpen(true);
-                }}
-                className="bg-[#00288e] text-white font-bold py-2.5 rounded-lg"
-              >
-                Schedule Partner Consultation
-              </Button>
+            <div className="pt-2 border-t border-slate-100">
               <Link
                 to={isAuthenticated ? '/admin' : '/admin/login'}
                 onClick={() => setMobileMenuOpen(false)}
-                className="text-center text-xs text-[#565e74] py-1.5 font-semibold hover:text-[#00288e]"
+                className="block text-center text-xs text-[#565e74] py-1.5 font-semibold hover:text-[#00288e]"
               >
                 {isAuthenticated ? 'Go to Admin Dashboard' : 'Employee & Partner Login'}
               </Link>
@@ -273,11 +254,6 @@ export const Navbar = () => {
         )}
       </header>
 
-      {/* Global Consultation Modal */}
-      <BookConsultationModal
-        open={consultationModalOpen}
-        onClose={() => setConsultationModalOpen(false)}
-      />
     </>
   );
 };

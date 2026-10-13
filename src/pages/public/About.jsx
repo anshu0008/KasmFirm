@@ -1,36 +1,63 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Button } from '@mui/material';
-import { BookConsultationModal } from '../../components/common/BookConsultationModal';
+import { leadershipTeam } from '../../data/mockData';
+import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import { useConsultationModal } from '../../context/ConsultationModalContext';
+
+function PartnerCard({ partner, onConsult }) {
+  const credentials = partner.credentials.split(',').map((item) => item.trim()).filter(Boolean);
+  const firstName = partner.name.split(' ')[0];
+
+  return (
+    <SurfaceCard as="article" className="overflow-hidden flex flex-col h-full min-w-0">
+      <div className="relative h-64 sm:h-72 bg-[#e7e6ef] overflow-hidden">
+        <img
+          src={partner.image}
+          alt=""
+          className="w-full h-full object-cover object-[center_15%]"
+        />
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#131b2e] via-[#131b2e]/75 to-transparent px-5 pt-16 pb-4">
+          <h3 className="text-xl font-bold text-white tracking-tight">{partner.name}</h3>
+          <p className="mt-1 text-sm font-medium text-[#D4AF37] leading-snug">{partner.role}</p>
+        </div>
+      </div>
+
+      <div className="p-5 sm:p-6 flex flex-col gap-4 flex-1 min-w-0">
+        <ul className="flex flex-wrap gap-1.5" aria-label={`${partner.name} credentials`}>
+          {credentials.map((item) => (
+            <li
+              key={item}
+              className="text-[11px] font-semibold leading-none text-[#00288e] bg-[#dae2fd] px-2 py-1.5 rounded-md"
+            >
+              {item}
+            </li>
+          ))}
+        </ul>
+
+        <p className="text-sm text-[#444653] leading-relaxed">{partner.bio}</p>
+
+        <p className="mt-auto flex items-start gap-2 text-xs font-medium text-[#565e74] leading-snug">
+          <span className="material-symbols-outlined text-base text-[#D4AF37] shrink-0" aria-hidden="true">
+            workspace_premium
+          </span>
+          <span>{partner.experience}</span>
+        </p>
+
+        <Button
+          variant="outlined"
+          fullWidth
+          onClick={onConsult}
+          className="border-[#00288e] text-[#00288e] text-xs font-bold py-2.5 rounded-lg"
+        >
+          Consult with {firstName}
+        </Button>
+      </div>
+    </SurfaceCard>
+  );
+}
 
 export const About = () => {
-  const [modalOpen, setModalOpen] = useState(false);
-
-  const leadershipTeam = [
-    {
-      name: 'Nainit Savla',
-      role: 'Senior Managing Partner',
-      credentials: 'FCA, DISA (ICAI), Registered Valuer (IBBI)',
-      experience: '22+ Years in Direct Tax, Appellate Litigation & Corporate Structuring',
-      bio: 'Nainit leads the firm’s direct tax litigation and high-stakes corporate advisory divisions. He has successfully represented multinational enterprises and prominent business families before the Income Tax Appellate Tribunal (ITAT) and appellate commissioners.',
-      image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAjokzscqHThTZcFr31S8UFjrFjKlcQfA35GHySsoFN-n0vVblWKGuMe19JrLBYehxcJXFHhf0tdgWlFk1jnYyqHABvA_4b2BBXYImJRmD9pzRRby7fEFV355filBgD9TWjEyZsD_c7FhCEGjoYWAJcsVxVynukL1AcF97EW0eQoykR-W9c_YX2uKn1l1h8odvbz3ewEvqCPuwBtZ-SkmctlWFbsUqcih8De5qriMnrwr4SFMUIc2BCkg',
-    },
-    {
-      name: 'Rajesh K.',
-      role: 'Head of Audit & Assurance',
-      credentials: 'FCA, CISA, Forensic Accounting Specialist (ICAI)',
-      experience: '18+ Years in Statutory Audits, CARO 2020 & Risk Management',
-      bio: 'Rajesh oversees the statutory and internal audit practice for listed and large mid-market entities. He specializes in designing robust Internal Financial Controls (ICFR) and automated ERP audit routines.',
-      image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&auto=format&fit=crop&q=80',
-    },
-    {
-      name: 'Megha D.',
-      role: 'Partner – Corporate Law & ESG Advisory',
-      credentials: 'ACA, CS (ICSI), Diploma in International Taxation',
-      experience: '14+ Years in Startup India 80-IAC, FEMA FDI & BRSR Disclosures',
-      bio: 'Megha spearheads the cross-border FEMA desk and high-growth startup practice. She has advised over 120+ venture-backed founders through Section 80-IAC tax holiday applications, FDI Single Master Form filings, and ESG compliance.',
-      image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format&fit=crop&q=80',
-    },
-  ];
+  const { openConsultation } = useConsultationModal();
 
   return (
     <div className="pb-20 space-y-20">
@@ -104,46 +131,13 @@ export const About = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {leadershipTeam.map((partner, index) => (
-            <div
-              key={index}
-              className="bg-white rounded-2xl border border-[#e3e1eb] overflow-hidden luxury-card-shadow flex flex-col justify-between"
-            >
-              <div>
-                <div className="aspect-[4/3] bg-slate-100 overflow-hidden">
-                  <img
-                    src={partner.image}
-                    alt={partner.name}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="p-6 space-y-3">
-                  <div>
-                    <h3 className="font-bold text-xl text-[#131b2e]">{partner.name}</h3>
-                    <div className="text-xs font-semibold text-[#00288e]">{partner.role}</div>
-                    <div className="text-[11px] text-[#757785] mt-0.5">{partner.credentials}</div>
-                  </div>
-                  <div className="text-xs font-medium text-[#D4AF37] bg-[#131b2e] px-2.5 py-1 rounded inline-block">
-                    {partner.experience}
-                  </div>
-                  <p className="text-xs text-[#444653] leading-relaxed">
-                    {partner.bio}
-                  </p>
-                </div>
-              </div>
-
-              <div className="p-6 pt-0">
-                <Button
-                  variant="outlined"
-                  fullWidth
-                  onClick={() => setModalOpen(true)}
-                  className="border-[#00288e] text-[#00288e] text-xs font-bold py-2 rounded-lg"
-                >
-                  Consult with {partner.name.split(' ')[0]}
-                </Button>
-              </div>
-            </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-stretch">
+          {leadershipTeam.map((partner) => (
+            <PartnerCard
+              key={partner.id}
+              partner={partner}
+              onConsult={() => openConsultation()}
+            />
           ))}
         </div>
       </section>
@@ -161,37 +155,37 @@ export const About = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="bg-slate-800/70 p-6 rounded-2xl border border-slate-700 space-y-3">
+            <SurfaceCard as="article" variant="inverse" className="p-6 space-y-3">
               <span className="material-symbols-outlined text-3xl text-[#D4AF37]">gavel</span>
               <h3 className="font-bold text-lg text-white">Statutory Independence</h3>
               <p className="text-xs text-slate-300 leading-relaxed">
                 Unyielding objectivity in audit and assurance, ensuring investor confidence across every financial statement we certify.
               </p>
-            </div>
+            </SurfaceCard>
 
-            <div className="bg-slate-800/70 p-6 rounded-2xl border border-slate-700 space-y-3">
+            <SurfaceCard as="article" variant="inverse" className="p-6 space-y-3">
               <span className="material-symbols-outlined text-3xl text-[#D4AF37]">lock</span>
               <h3 className="font-bold text-lg text-white">Complete Discretion</h3>
               <p className="text-xs text-slate-300 leading-relaxed">
                 Bank-grade confidentiality protocols protecting client business models, cap tables, and private family office assets.
               </p>
-            </div>
+            </SurfaceCard>
 
-            <div className="bg-slate-800/70 p-6 rounded-2xl border border-slate-700 space-y-3">
+            <SurfaceCard as="article" variant="inverse" className="p-6 space-y-3">
               <span className="material-symbols-outlined text-3xl text-[#D4AF37]">bolt</span>
               <h3 className="font-bold text-lg text-white">Rapid Responsiveness</h3>
               <p className="text-xs text-slate-300 leading-relaxed">
                 Direct partner communication channels. No bureaucratic delays when urgent assessment deadlines arise.
               </p>
-            </div>
+            </SurfaceCard>
 
-            <div className="bg-slate-800/70 p-6 rounded-2xl border border-slate-700 space-y-3">
+            <SurfaceCard as="article" variant="inverse" className="p-6 space-y-3">
               <span className="material-symbols-outlined text-3xl text-[#D4AF37]">trending_up</span>
               <h3 className="font-bold text-lg text-white">Enterprise Value Creation</h3>
               <p className="text-xs text-slate-300 leading-relaxed">
                 Unlocking legitimate tax incentives, optimizing cash flows, and enhancing bottom-line profitability for our clients.
               </p>
-            </div>
+            </SurfaceCard>
           </div>
         </div>
       </section>
@@ -207,7 +201,7 @@ export const About = () => {
         <div className="pt-2">
           <Button
             variant="contained"
-            onClick={() => setModalOpen(true)}
+            onClick={() => openConsultation()}
             className="bg-[#00288e] text-white font-bold px-8 py-3 rounded-lg shadow-md"
           >
             Schedule Partner Meeting
@@ -215,7 +209,6 @@ export const About = () => {
         </div>
       </section>
 
-      <BookConsultationModal open={modalOpen} onClose={() => setModalOpen(false)} />
     </div>
   );
 };
