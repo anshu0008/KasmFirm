@@ -274,57 +274,6 @@ export const Home = () => {
                 alt="KASM & Co. Strategic Financial Advisory"
                 sx={{ width: '100%', height: { xs: 320, sm: 384 }, objectFit: 'cover', display: 'block' }}
               />
-              <Box
-                sx={{
-                  position: 'absolute',
-                  bottom: { xs: 12, sm: 16 },
-                  left: { xs: 12, sm: 16 },
-                  right: { xs: 12, sm: 16 },
-                  bgcolor: (theme) =>
-                    theme.palette.mode === 'dark' ? 'rgba(26, 35, 54, 0.94)' : 'rgba(255, 255, 255, 0.95)',
-                  backdropFilter: 'blur(12px)',
-                  p: { xs: 1.5, sm: 2 },
-                  borderRadius: 1.5,
-                  boxShadow: '0px 10px 28px rgba(15, 23, 42, 0.14)',
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(3, 1fr)',
-                }}
-              >
-                {[
-                  ['25+ Years', 'ICAI Excellence', 'primary.main'],
-                  ['500+', 'Corporate Clients', 'text.primary'],
-                  ['₹1,000Cr+', 'Assets Advised', 'gold.main'],
-                ].map(([value, label, color], idx) => (
-                  <Box
-                    key={label}
-                    sx={{
-                      px: { xs: 0.75, sm: 1.5 },
-                      textAlign: 'center',
-                      borderLeft: idx ? '1px solid' : 'none',
-                      borderColor: 'divider',
-                    }}
-                  >
-                    <Typography sx={{ fontSize: { xs: 16, sm: 24 }, fontWeight: 800, color, lineHeight: 1.2 }}>
-                      {value}
-                    </Typography>
-                    <Typography
-                      sx={{
-                        fontSize: { xs: 10, sm: 11 },
-                        color: 'text.secondary',
-                        fontWeight: 700,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.04em',
-                        mt: 0.25,
-                        lineHeight: 1.2,
-                      }}
-                    >
-                      {label}
-                    </Typography>
-                  </Box>
-                ))}
-              </Box>
             </Box>
           </Box>
         </Box>
