@@ -1,36 +1,54 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, MenuItem, Select } from '@mui/material';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
+import {
+  KasmBox,
+  KasmButton,
+  KasmCard,
+  KasmChip,
+  KasmGrid,
+  KasmIcon,
+  KasmIconButton,
+  KasmNoDataPresent,
+  KasmSectionCard,
+  KasmStack,
+  KasmTypography,
+} from '../../components/common/package';
+import { CalendarConnection } from '../../components/admin/CalendarConnection';
+import { ConsultationWorkflowDialogs, useConsultationWorkflow } from '../../components/admin/ConsultationWorkflow';
 import { useAuth } from '../../context/AuthContext';
-import { useConsultations, useNewsletters, useSubscribers, useUpdateConsultationStatus } from '../../services/query/useApiQueries';
+import { useConsultations, useNewsletters, useSubscribers } from '../../services/query/useApiQueries';
+import { consultationStatusColor } from '../../types';
 import { useInsights } from '../../services/query/useInsights';
 import { DashboardSkeleton, LoadingRegion } from '../../components/ui/Skeleton';
 
+const clamp = {
+  display: '-webkit-box',
+  WebkitLineClamp: 2,
+  WebkitBoxOrient: 'vertical',
+  overflow: 'hidden',
+};
+
 export const AdminDashboard = () => {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const navigate = useNavigate();
+  const workflow = useConsultationWorkflow();
   const insightsQuery = useInsights();
   const newslettersQuery = useNewsletters();
   const subscribersQuery = useSubscribers();
   const consultationsQuery = useConsultations();
-  const updateConsultationStatus = useUpdateConsultationStatus();
   const insights = insightsQuery.data || [];
   const newsletters = newslettersQuery.data || [];
   const subscribers = subscribersQuery.data || [];
   const consultations = consultationsQuery.data || [];
-  const loading = [insightsQuery, newslettersQuery, subscribersQuery, consultationsQuery].some(
-    (query) => query.isPending
-  );
+  const loading = [insightsQuery, newslettersQuery, subscribersQuery, consultationsQuery].some((query) => query.isPending);
+  const canManage = hasPermission('manage_consultations');
 
-  const handleStatusChange = async (id, newStatus) => {
-    await updateConsultationStatus.mutateAsync({ id, status: newStatus });
-  };
-
-  const activeSubsCount = subscribers.filter((s) => s.status === 'Active').length;
-  const publishedInsightsCount = insights.filter((i) => i.status === 'Published').length;
-  const scheduledNlCount = newsletters.filter((n) => n.status === 'Scheduled').length;
-  const newInquiriesCount = consultations.filter((c) => c.status === 'New').length;
+  const mine = consultations.filter((item) => (
+    item.assigneeStaffId === user?.staffId && (item.status === 'Assigned' || item.status === 'Pending')
+  ));
+  const assignedToMe = mine.filter((item) => item.status === 'Assigned').length;
+  const pendingMine = mine.filter((item) => item.status === 'Pending').length;
+  const openQueue = consultations.filter((item) => item.status === 'Open').length;
 
   if (loading) {
     return (
@@ -40,191 +58,155 @@ export const AdminDashboard = () => {
     );
   }
 
+  const metrics = [
+    ['Waiting on you', assignedToMe, 'Assigned tickets to claim or send back', 'users'],
+    ['Claimed by you', pendingMine, 'Stay here until the follow-up is saved', 'clock'],
+    ['Open queue', openQueue, canManage ? 'Ready to take or assign' : 'Firm-wide open tickets', 'phone'],
+    ['Active subscribers', subscribers.filter((item) => item.status === 'Active').length, `${newsletters.filter((item) => item.status === 'Scheduled').length} campaigns scheduled`, 'mail'],
+  ];
+
   return (
-    <div className="space-y-8 pb-12">
-      {/* Welcome Banner */}
-      <div className="bg-white p-6 sm:p-8 rounded-2xl border border-[#e3e1eb] luxury-card-shadow flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#00288e] mb-1">
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            Active Session • {user?.role}
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#131b2e] tracking-tight">
-            Welcome back, {user?.name}
-          </h1>
-          <p className="text-xs text-[#565e74] mt-0.5">
-            Manage public financial intelligence publications, newsletter dispatches, and incoming corporate client inquiries.
-          </p>
-        </div>
+    <KasmStack spacing={2} sx={{ pb: 6 }}>
+      <KasmBox sx={{ p: { xs: 3, sm: 4 }, borderRadius: 0.5, border: 1, borderColor: 'divider', bgcolor: 'background.paper', display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', gap: 2 }}>
+        <KasmStack spacing={1} sx={{ minWidth: 0 }}>
+          <KasmBox>
+            <KasmTypography variant="overline" sx={{ color: 'primary.main', fontWeight: 700, letterSpacing: '0.12em' }}>{user?.role || 'Staff portal'}</KasmTypography>
+            <KasmTypography variant="h4" component="h1" sx={{ fontWeight: 800, letterSpacing: '-0.02em' }}>Welcome back, {user?.name}</KasmTypography>
+            <KasmBox sx={{ width: 56, height: 3, bgcolor: 'gold.main', borderRadius: 0.5, mt: 1.5 }} />
+          </KasmBox>
+          <KasmTypography variant="body2" color="text.secondary" sx={{ maxWidth: 560 }}>Tickets assigned to you stay here until you send them back or finish the follow-up after the meeting.</KasmTypography>
+        </KasmStack>
+        <KasmStack direction="row" spacing={1} sx={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
+          {canManage && (
+            <KasmButton variant="contained" onClick={() => navigate('/admin/consultations')} startIcon={<KasmIcon name="phone" size={18} />}>Enquiry queue</KasmButton>
+          )}
+          <KasmButton variant="outlined" onClick={() => navigate('/admin/insights/new')} startIcon={<KasmIcon name="notebook-pen" size={18} />}>New insight</KasmButton>
+        </KasmStack>
+      </KasmBox>
 
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="contained"
-            onClick={() => navigate('/admin/insights/new')}
-            className="bg-[#00288e] text-white text-xs font-bold px-4 py-2 rounded-lg shadow-sm"
-            startIcon={<span className="material-symbols-outlined text-sm">edit_note</span>}
+      <CalendarConnection />
+
+      <KasmGrid container spacing={2}>
+        {metrics.map(([label, value, detail, icon]) => (
+          <KasmGrid key={label} size={{ xs: 12, sm: 6, lg: 3 }}>
+            <KasmCard variant="outlined" elevation={1} disableContentPadding sx={{ borderRadius: 0.5, height: '100%', p: 2.5 }}>
+              <KasmBox sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2, height: '100%' }}>
+                <KasmBox sx={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+                  <KasmTypography variant="caption" color="text.secondary" sx={{ fontWeight: 700, lineHeight: 1.4 }}>{label}</KasmTypography>
+                  <KasmTypography sx={{ fontSize: 30, fontWeight: 800, lineHeight: 1.1 }}>{value}</KasmTypography>
+                  <KasmTypography sx={{ fontSize: 12, lineHeight: 1.45, color: 'text.secondary' }}>{detail}</KasmTypography>
+                </KasmBox>
+                <KasmBox sx={{ width: 44, height: 44, borderRadius: 0.5, bgcolor: 'secondary.light', color: 'primary.main', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                  <KasmIcon name={icon} size={22} />
+                </KasmBox>
+              </KasmBox>
+            </KasmCard>
+          </KasmGrid>
+        ))}
+      </KasmGrid>
+
+      <KasmGrid container spacing={2}>
+        <KasmGrid size={{ xs: 12, lg: 7 }}>
+          <KasmSectionCard
+            title="Your tickets"
+            subtitle={`Assigned and claimed work for ${user?.name}`}
+            headerActions={canManage ? (
+              <KasmTypography component={Link} to="/admin/consultations" variant="caption" sx={{ fontWeight: 800, color: 'primary.main', textDecoration: 'none' }}>
+                Open queue ({openQueue})
+              </KasmTypography>
+            ) : null}
           >
-            New Insight
-          </Button>
-          <Button
-            variant="outlined"
-            onClick={() => navigate('/admin/newsletters/new')}
-            className="border-[#00288e] text-[#00288e] text-xs font-bold px-4 py-2 rounded-lg hover:bg-[#dde1ff]"
-            startIcon={<span className="material-symbols-outlined text-sm">campaign</span>}
-          >
-            New Newsletter
-          </Button>
-        </div>
-      </div>
-
-      {/* KPI Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {/* Metric 1 */}
-        <SurfaceCard className="p-6 flex items-center justify-between">
-          <div>
-            <div className="text-xs font-semibold text-[#565e74]">Active Subscribers</div>
-            <div className="text-3xl font-extrabold text-[#131b2e] mt-1">{activeSubsCount}</div>
-            <div className="text-[11px] text-emerald-600 font-semibold mt-0.5">
-              +12% this month
-            </div>
-          </div>
-          <div className="w-12 h-12 rounded-xl bg-[#dae2fd] text-[#00288e] flex items-center justify-center">
-            <span className="material-symbols-outlined text-2xl">mark_email_read</span>
-          </div>
-        </SurfaceCard>
-
-        {/* Metric 2 */}
-        <SurfaceCard className="p-6 flex items-center justify-between">
-          <div>
-            <div className="text-xs font-semibold text-[#565e74]">Published Articles</div>
-            <div className="text-3xl font-extrabold text-[#131b2e] mt-1">{publishedInsightsCount}</div>
-            <div className="text-[11px] text-[#565e74] mt-0.5">
-              {insights.length} total in system
-            </div>
-          </div>
-          <div className="w-12 h-12 rounded-xl bg-[#f4f2fc] text-[#00288e] flex items-center justify-center">
-            <span className="material-symbols-outlined text-2xl">article</span>
-          </div>
-        </SurfaceCard>
-
-        {/* Metric 3 */}
-        <SurfaceCard className="p-6 flex items-center justify-between">
-          <div>
-            <div className="text-xs font-semibold text-[#565e74]">Inquiries Received</div>
-            <div className="text-3xl font-extrabold text-[#131b2e] mt-1">{consultations.length}</div>
-            <div className="text-[11px] text-amber-600 font-semibold mt-0.5">
-              {newInquiriesCount} requiring review
-            </div>
-          </div>
-          <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-            <span className="material-symbols-outlined text-2xl">contact_phone</span>
-          </div>
-        </SurfaceCard>
-
-        {/* Metric 4 */}
-        <SurfaceCard className="p-6 flex items-center justify-between">
-          <div>
-            <div className="text-xs font-semibold text-[#565e74]">Scheduled Campaigns</div>
-            <div className="text-3xl font-extrabold text-[#131b2e] mt-1">{scheduledNlCount}</div>
-            <div className="text-[11px] text-[#565e74] mt-0.5">
-              {newsletters.filter((n) => n.status === 'Sent').length} already delivered
-            </div>
-          </div>
-          <div className="w-12 h-12 rounded-xl bg-[#dae2fd] text-[#00288e] flex items-center justify-center">
-            <span className="material-symbols-outlined text-2xl">schedule_send</span>
-          </div>
-        </SurfaceCard>
-      </div>
-
-      {/* Two Columns: Recent Inquiries & Recent Insights */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left Col: Recent Consultation Inquiries */}
-        <SurfaceCard as="section" className="lg:col-span-7 p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="font-bold text-lg text-[#131b2e]">Recent Consultation Requests</h3>
-              <p className="text-xs text-[#565e74]">Inquiries submitted from website forms & EmailJS</p>
-            </div>
-            <Link to="/admin/consultations" className="text-xs font-bold text-[#00288e] hover:underline">
-              View All ({consultations.length}) →
-            </Link>
-          </div>
-
-          <div className="space-y-3">
-            {consultations.slice(0, 4).map((item) => (
-              <div
-                key={item.id}
-                className="p-4 rounded-xl border border-slate-100 bg-[#fbf8ff] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm text-[#131b2e]">{item.fullName}</span>
-                    {item.company && (
-                      <span className="text-[11px] text-slate-500 font-medium">({item.company})</span>
+            <KasmStack spacing={2}>
+              {mine.map((item) => (
+                <KasmBox key={item.id} sx={{ p: 2, borderRadius: 0.5, border: 1, borderColor: 'divider', display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', gap: 2 }}>
+                  <KasmBox sx={{ minWidth: 0 }}>
+                    <KasmTypography sx={{ fontWeight: 800, fontSize: 14 }}>{item.fullName} {item.company ? `(${item.company})` : ''}</KasmTypography>
+                    <KasmTypography variant="caption" color="primary.main" sx={{ fontWeight: 700 }}>{item.serviceInterestedIn}</KasmTypography>
+                    <KasmTypography variant="caption" color="text.secondary">
+                      {item.status === 'Pending' && item.confirmedDate
+                        ? `Agreed ${item.confirmedDate} · ${item.confirmedTime || ''}`
+                        : `Asked for ${item.preferredDate || 'the earliest date'} · ${item.preferredTime || 'business hours'}`}
+                    </KasmTypography>
+                    <KasmTypography variant="caption" color="text.secondary" sx={clamp}>{item.message}</KasmTypography>
+                    {item.meetUrl && (
+                      <KasmTypography component="a" href={item.meetUrl} target="_blank" rel="noreferrer" variant="caption" sx={{ fontWeight: 700, color: 'primary.main', textDecoration: 'none' }}>
+                        Open Meet
+                      </KasmTypography>
                     )}
-                  </div>
-                  <div className="text-xs text-[#00288e] font-semibold">{item.serviceInterestedIn}</div>
-                  <div className="text-[11px] text-[#565e74] line-clamp-1">{item.message}</div>
-                </div>
-
-                <div className="flex items-center gap-2 self-end sm:self-center">
-                  <Select
-                    size="small"
-                    value={item.status}
-                    onChange={(e) => handleStatusChange(item.id, e.target.value)}
-                    className="text-xs bg-white h-8"
-                    sx={{ fontSize: '11px' }}
-                  >
-                    <MenuItem value="New">New</MenuItem>
-                    <MenuItem value="In Progress">In Progress</MenuItem>
-                    <MenuItem value="Contacted">Contacted</MenuItem>
-                    <MenuItem value="Completed">Completed</MenuItem>
-                  </Select>
-                </div>
-              </div>
-            ))}
-          </div>
-        </SurfaceCard>
-
-        {/* Right Col: Recent Insight Publications */}
-        <SurfaceCard as="section" className="lg:col-span-5 p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="font-bold text-lg text-[#131b2e]">Recent Articles</h3>
-              <p className="text-xs text-[#565e74]">Publications on Public Insights Hub</p>
-            </div>
-            <Link to="/admin/insights" className="text-xs font-bold text-[#00288e] hover:underline">
-              Manage Articles →
-            </Link>
-          </div>
-
-          <div className="space-y-3">
-            {insights.slice(0, 4).map((ins) => (
-              <div
-                key={ins.id}
-                className="p-3.5 rounded-xl border border-slate-100 bg-[#fbf8ff] flex items-center justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <span className="text-[10px] font-bold text-[#00288e] uppercase tracking-wider block">
-                    {ins.category} • {ins.status}
-                  </span>
-                  <h4 className="text-xs font-bold text-[#131b2e] truncate mt-0.5">{ins.title}</h4>
-                  <p className="text-[10px] text-slate-400">
-                    By {ins.author.name} • {ins.readTimeMinutes} min
-                  </p>
-                </div>
-                <Link
-                  to={`/admin/insights/edit/${ins.id}`}
-                  className="p-1.5 text-slate-500 hover:text-[#00288e] rounded-lg hover:bg-slate-100 flex-shrink-0"
-                  title="Edit Article"
+                  </KasmBox>
+                  <KasmStack spacing={1} sx={{ alignItems: { xs: 'stretch', sm: 'flex-end' }, minWidth: { sm: 140 } }}>
+                    <KasmChip label={item.status} size="small" color={consultationStatusColor(item.status)} />
+                    {item.status === 'Assigned' && (
+                      <KasmStack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
+                        <KasmButton size="small" onClick={() => workflow.openClaim(item)} loading={workflow.busy}>Claim</KasmButton>
+                        <KasmButton size="small" variant="outlined" color="error" onClick={() => workflow.openReject(item)}>Send back</KasmButton>
+                      </KasmStack>
+                    )}
+                    {item.status === 'Pending' && (
+                      <KasmButton size="small" onClick={() => workflow.openComplete(item)}>Complete follow-up</KasmButton>
+                    )}
+                  </KasmStack>
+                </KasmBox>
+              ))}
+              {mine.length === 0 && (
+                <KasmNoDataPresent
+                  title="Nothing is waiting on your dashboard."
+                  message={
+                    canManage
+                      ? 'Take an open ticket from the enquiry queue.'
+                      : 'A colleague will assign work to you when it is ready.'
+                  }
+                  variant="iconWithText"
+                  height="auto"
                 >
-                  <span className="material-symbols-outlined text-base">edit</span>
-                </Link>
-              </div>
-            ))}
-          </div>
-        </SurfaceCard>
-      </div>
-    </div>
+                  {canManage && (
+                    <KasmBox sx={{ mt: 1 }}>
+                      <KasmButton variant="outlined" onClick={() => navigate('/admin/consultations')}>
+                        Open enquiry queue
+                      </KasmButton>
+                    </KasmBox>
+                  )}
+                </KasmNoDataPresent>
+              )}
+            </KasmStack>
+          </KasmSectionCard>
+        </KasmGrid>
+        <KasmGrid size={{ xs: 12, lg: 5 }}>
+          <KasmSectionCard
+            title="Recent Articles"
+            subtitle="Publications on Public Insights Hub"
+            headerActions={(
+              <KasmTypography component={Link} to="/admin/insights" variant="caption" sx={{ fontWeight: 800, color: 'primary.main', textDecoration: 'none' }}>
+                Manage Articles
+              </KasmTypography>
+            )}
+          >
+            <KasmStack spacing={2}>
+              {insights.length === 0 ? (
+                <KasmNoDataPresent
+                  message="No articles published yet."
+                  variant="iconWithText"
+                  height="auto"
+                />
+              ) : (
+                insights.slice(0, 4).map((item) => (
+                  <KasmBox key={item.id} sx={{ p: 2, borderRadius: 0.5, border: 1, borderColor: 'divider', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+                    <KasmBox sx={{ minWidth: 0 }}>
+                      <KasmTypography sx={{ fontSize: 10, fontWeight: 800, color: 'primary.main', letterSpacing: '0.06em', textTransform: 'uppercase' }}>{item.category} • {item.status}</KasmTypography>
+                      <KasmTypography variant="caption" sx={{ fontWeight: 800, display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{item.title}</KasmTypography>
+                      <KasmTypography sx={{ fontSize: 10, color: 'text.disabled' }}>By {item.author.name} • {item.readTimeMinutes} min</KasmTypography>
+                    </KasmBox>
+                    <KasmIconButton component={Link} to={`/admin/insights/edit/${item.id}`} aria-label="Edit Article" title="Edit Article">
+                      <KasmIcon name="pencil" size={16} />
+                    </KasmIconButton>
+                  </KasmBox>
+                ))
+              )}
+            </KasmStack>
+          </KasmSectionCard>
+        </KasmGrid>
+      </KasmGrid>
+      <ConsultationWorkflowDialogs workflow={workflow} />
+    </KasmStack>
   );
 };

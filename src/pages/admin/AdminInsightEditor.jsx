@@ -1,59 +1,143 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from "react";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import {
-  TextField,
-  Button,
-  MenuItem,
-  IconButton,
-  Alert,
-  CircularProgress,
-  Switch,
-  FormControlLabel,
-} from '@mui/material';
-import { useAuth } from '../../context/AuthContext';
-import { useCreateInsight, useInsight, useUpdateInsight } from '../../services/query/useInsights';
-import { useUploadMediaFile } from '../../services/query/useApiQueries';
-import { insightImagePresets } from '../../data/mockData';
-import { InsightCategories } from '../../types';
-import { EditorSkeleton } from '../../components/ui/Skeleton';
+  KasmAlert,
+  KasmBox,
+  KasmButton,
+  KasmDropdownInput,
+  KasmGrid,
+  KasmIcon,
+  KasmIconButton,
+  KasmInput,
+  KasmInputToggleSwitch,
+  KasmModal,
+  KasmNoDataPresent,
+  KasmSectionCard,
+  KasmStack,
+  KasmTypography,
+} from "../../components/common/package";
+import { useAuth } from "../../context/AuthContext";
+import {
+  useCreateInsight,
+  useInsight,
+  useUpdateInsight,
+} from "../../services/query/useInsights";
+import { useAssignees, useMedia, useStaff } from "../../services/query/useApiQueries";
+import { InsightCategories } from "../../types";
+import { EditorSkeleton } from "../../components/ui/Skeleton";
+
+const getAuthorInitials = (name = "") => {
+  const parts = String(name)
+    .trim()
+    .split(/\s+/)
+    .filter((part) => part && !/^(ca|cs|adv|dr|mr|ms|mrs)\.?$/i.test(part));
+  if (parts.length === 0) return "KC";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+};
 
 export const AdminInsightEditor = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user, hasPermission } = useAuth();
-  const canPublish = hasPermission('publish_insights');
-  const isEditMode = Boolean(id && id !== 'new');
+  const canPublish = hasPermission("publish_insights");
+  const canManageStaff = hasPermission("manage_settings");
+  const isEditMode = Boolean(id && id !== "new");
 
-  const [title, setTitle] = useState('');
-  const [slug, setSlug] = useState('');
-  const [category, setCategory] = useState('GST');
-  const [summary, setSummary] = useState('');
-  const [featuredImage, setFeaturedImage] = useState(insightImagePresets[1].url);
-  const [newsSource, setNewsSource] = useState('CBIC Notification / Supreme Court Ruling');
-  const [newsDate, setNewsDate] = useState('Current Financial Quarter');
-  const [firmTake, setFirmTake] = useState('');
-  const [keyImplications, setKeyImplications] = useState([
-    'Automate monthly GSTR-2B Input Tax Credit reconciliation prior to return filing.',
-    'Update master vendor procurement contracts with tax indemnification clauses.',
-  ]);
-  const [newImplicationInput, setNewImplicationInput] = useState('');
-  const [content, setContent] = useState('');
-  const [tagsInput, setTagsInput] = useState('GST, Input Tax Credit, Tax Advisory');
-  const [status, setStatus] = useState(canPublish ? 'Published' : 'Draft');
-  const [publishAtDate, setPublishAtDate] = useState(new Date().toISOString().split('T')[0]);
-  const [readTime, setReadTime] = useState(5);
+  const [title, setTitle] = useState("");
+  const [slug, setSlug] = useState("");
+  const [category, setCategory] = useState("GST");
+  const [summary, setSummary] = useState("");
+  const [featuredImage, setFeaturedImage] = useState("");
+  const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
+  const [showStatutory, setShowStatutory] = useState(false);
+  const [newsSource, setNewsSource] = useState("");
+  const [sourceUrl, setSourceUrl] = useState("");
+  const [newsDate, setNewsDate] = useState("");
+  const [firmTake, setFirmTake] = useState("");
+  const [keyImplications, setKeyImplications] = useState([]);
+  const [newImplicationInput, setNewImplicationInput] = useState("");
+  const [content, setContent] = useState("");
+  const [tagsInput, setTagsInput] = useState("");
+  const [status, setStatus] = useState(canPublish ? "Published" : "Draft");
+  const [publishAtDate, setPublishAtDate] = useState(
+    new Date().toISOString().split("T")[0],
+  );
   const [featured, setFeatured] = useState(false);
   const [isDailyTake, setIsDailyTake] = useState(false);
+  const [selectedAuthorId, setSelectedAuthorId] = useState("");
+  const [legacyAuthor, setLegacyAuthor] = useState(null);
+
+  const wordCount = [summary, firmTake, content]
+    .join(" ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+  const estimatedReadTime = Math.max(1, Math.ceil(wordCount / 200));
 
   const [error, setError] = useState(null);
-  const imageInputRef = useRef(null);
   const formHydratedId = useRef(null);
   const insightQuery = useInsight(isEditMode ? id : undefined);
+  const mediaQuery = useMedia();
+  const assigneesQuery = useAssignees();
+  const staffQuery = useStaff(canManageStaff);
   const createInsight = useCreateInsight();
   const updateInsight = useUpdateInsight();
-  const uploadMediaFile = useUploadMediaFile();
   const loading = createInsight.isPending || updateInsight.isPending;
-  const imageUploading = uploadMediaFile.isPending;
+  const mediaAssets = mediaQuery.data || [];
+  const selectedAsset = mediaAssets.find(
+    (asset) => asset.url === featuredImage,
+  );
+
+  const firmMembers = React.useMemo(() => {
+    const byId = new Map();
+    const staffList = (staffQuery.data || []).filter(
+      (member) =>
+        (member.status || "Active") === "Active" &&
+        member.role !== "System Support",
+    );
+    const assigneeList = (assigneesQuery.data || []).filter(
+      (member) => member.role !== "System Support",
+    );
+
+    for (const member of assigneeList) {
+      byId.set(member.id, {
+        id: member.id,
+        name: member.name,
+        role: member.role,
+        avatar: member.avatarUrl || "",
+      });
+    }
+    for (const member of staffList) {
+      const existing = byId.get(member.id) || {};
+      byId.set(member.id, {
+        id: member.id,
+        name: member.name || existing.name,
+        role: member.role || existing.role,
+        avatar: member.avatarUrl || existing.avatar || "",
+      });
+    }
+    const currentId = user?.staffId || user?.id;
+    if (currentId && user?.name && user?.role !== "System Support") {
+      const existing = byId.get(currentId) || {};
+      byId.set(currentId, {
+        id: currentId,
+        name: user.name,
+        role: user.role || existing.role || "Partner",
+        avatar: user.profileImage || existing.avatar || "",
+      });
+    }
+    return Array.from(byId.values());
+  }, [assigneesQuery.data, staffQuery.data, user]);
+
+  useEffect(() => {
+    if (!selectedAuthorId && !isEditMode && user?.role !== "System Support") {
+      const currentId = user?.staffId || user?.id;
+      if (currentId && firmMembers.some((member) => member.id === currentId)) {
+        setSelectedAuthorId(currentId);
+      }
+    }
+  }, [firmMembers, isEditMode, selectedAuthorId, user]);
 
   useEffect(() => {
     const item = insightQuery.data;
@@ -64,29 +148,53 @@ export const AdminInsightEditor = () => {
     setCategory(item.category);
     setSummary(item.summary);
     setFeaturedImage(item.featuredImage);
-    setNewsSource(item.newsSource || '');
-    setNewsDate(item.newsDate || '');
-    setFirmTake(item.firmTake);
+    setNewsSource(item.newsSource || "");
+    setSourceUrl(item.sourceUrl || "");
+    setNewsDate(item.newsDate || "");
+    setFirmTake(item.firmTake || "");
     setKeyImplications(item.keyImplications || []);
+    setShowStatutory(
+      Boolean(
+        item.newsSource ||
+          item.sourceUrl ||
+          item.newsDate ||
+          item.firmTake ||
+          (item.keyImplications && item.keyImplications.length > 0),
+      ),
+    );
     setContent(item.content);
-    setTagsInput(item.tags.join(', '));
+    setTagsInput(item.tags.join(", "));
     setStatus(item.status);
-    setPublishAtDate(item.publishAt ? item.publishAt.split('T')[0] : new Date().toISOString().split('T')[0]);
-    setReadTime(item.readTimeMinutes);
+    setPublishAtDate(
+      item.publishAt
+        ? item.publishAt.split("T")[0]
+        : new Date().toISOString().split("T")[0],
+    );
     setFeatured(!!item.featured);
     setIsDailyTake(!!item.isDailyTake);
-  }, [id, insightQuery.data, isEditMode]);
+    const matchedMember = firmMembers.find(
+      (member) =>
+        member.name?.toLowerCase() === item.author?.name?.toLowerCase(),
+    );
+    if (matchedMember) {
+      setSelectedAuthorId(matchedMember.id);
+      setLegacyAuthor(null);
+    } else if (item.author?.name) {
+      setLegacyAuthor(item.author);
+      setSelectedAuthorId("__legacy__");
+    }
+  }, [firmMembers, id, insightQuery.data, isEditMode]);
 
-  const handleTitleChange = (e) => {
-    const val = e.target.value;
+  const handleTitleChange = (event) => {
+    const val = event.target.value;
     setTitle(val);
     if (!isEditMode || !slug) {
       setSlug(
         val
           .toLowerCase()
-          .replace(/[^\w\s-]/g, '')
-          .replace(/\s+/g, '-')
-          .slice(0, 75)
+          .replace(/[^\w\s-]/g, "")
+          .replace(/\s+/g, "-")
+          .slice(0, 75),
       );
     }
   };
@@ -94,458 +202,738 @@ export const AdminInsightEditor = () => {
   const handleAddImplication = () => {
     if (!newImplicationInput.trim()) return;
     setKeyImplications([...keyImplications, newImplicationInput.trim()]);
-    setNewImplicationInput('');
+    setNewImplicationInput("");
   };
 
   const handleRemoveImplication = (index) => {
-    setKeyImplications(keyImplications.filter((_, i) => i !== index));
+    setKeyImplications(
+      keyImplications.filter((_, itemIndex) => itemIndex !== index),
+    );
   };
 
-  const handleSave = async (e) => {
-    e.preventDefault();
+  const handleSave = async (event) => {
+    event.preventDefault();
     if (!title.trim() || !content.trim()) {
-      setError('Please provide at least a Title and Editorial Content.');
+      setError("Please provide at least a Title and Editorial Content.");
       return;
     }
-
+    if (!featuredImage.trim()) {
+      setError("Please select a Featured Cover Image from the Media Library.");
+      return;
+    }
+    if (!selectedAuthorId) {
+      setError("Please select a firm member in Published By.");
+      return;
+    }
     setError(null);
-
     const tagsArray = tagsInput
-      .split(',')
-      .map((t) => t.trim())
+      .split(",")
+      .map((tag) => tag.trim())
       .filter(Boolean);
-
+    const chosenMember =
+      selectedAuthorId === "__legacy__" && legacyAuthor
+        ? legacyAuthor
+        : firmMembers.find((member) => member.id === selectedAuthorId) || {
+            name: user?.name || "KASM & Co.",
+            role: user?.role || "Partner",
+            avatar: user?.profileImage || "",
+          };
     const payload = {
       title,
       slug: slug || `article-${Date.now()}`,
       category,
       summary,
       featuredImage,
-      newsSource,
-      newsDate,
-      firmTake,
-      keyImplications,
+      newsSource: showStatutory ? newsSource : "",
+      sourceUrl: showStatutory ? sourceUrl.trim() : "",
+      newsDate: showStatutory ? newsDate : "",
+      firmTake: showStatutory ? firmTake : "",
+      keyImplications: showStatutory ? keyImplications : [],
       content,
       tags: tagsArray,
       status,
       publishAt: new Date(publishAtDate).toISOString(),
       author: {
-        name: user?.name || 'Nainit Savla',
-        role: user?.role || 'Senior Managing Partner',
-        initials: user?.name ? user.name.split(' ').map((n) => n[0]).join('') : 'NS',
-        avatar: user?.profileImage,
+        name: chosenMember.name || "KASM & Co.",
+        role: chosenMember.role || "Partner",
+        initials: getAuthorInitials(chosenMember.name),
+        avatar: chosenMember.avatar || "",
       },
-      readTimeMinutes: Number(readTime) || 5,
+      readTimeMinutes: estimatedReadTime,
       featured,
       isDailyTake,
     };
-
     try {
-      if (isEditMode && id) {
+      if (isEditMode && id)
         await updateInsight.mutateAsync({ id, updates: payload });
-      } else {
-        await createInsight.mutateAsync(payload);
-      }
-      navigate('/admin/insights');
+      else await createInsight.mutateAsync(payload);
+      navigate("/admin/insights");
     } catch (err) {
-      setError(err?.message || 'Failed to save insight publication');
+      setError(err?.message || "Failed to save insight publication");
     }
   };
 
-  if (isEditMode && insightQuery.isLoading) {
-    return <EditorSkeleton />;
-  }
+  const activeAuthor =
+    selectedAuthorId === "__legacy__" && legacyAuthor
+      ? legacyAuthor
+      : firmMembers.find((member) => member.id === selectedAuthorId) || null;
+
+  const statusOptions = [
+    ...(canPublish ? [{ label: "Published", value: "Published" }] : []),
+    { label: "Draft (Internal Submission)", value: "Draft" },
+    ...(canPublish ? [{ label: "Scheduled", value: "Scheduled" }] : []),
+  ];
+  const submitLabel = isEditMode
+    ? "Update Article"
+    : canPublish
+      ? "Save & Publish Insight"
+      : "Save Draft for Review";
+
+  if (isEditMode && insightQuery.isLoading) return <EditorSkeleton />;
 
   return (
-    <div className="space-y-6 pb-16 max-w-5xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          <div className="text-xs text-[#565e74] flex items-center gap-1">
-            <Link to="/admin/insights" className="hover:text-[#00288e]">Insights</Link>
-            <span>/</span>
-            <span>{isEditMode ? 'Edit Publication' : 'Create New'}</span>
-          </div>
-          <h1 className="text-2xl font-extrabold text-[#131b2e] tracking-tight">
-            {isEditMode ? 'Edit Financial Article' : 'Draft New Statutory Analysis'}
-          </h1>
-        </div>
-
-        <div className="flex gap-2">
-          <Button
-            variant="outlined"
-            onClick={() => navigate('/admin/insights')}
-            className="border-slate-300 text-slate-700 text-xs"
+    <KasmStack
+      spacing={2}
+      component="form"
+      onSubmit={handleSave}
+      sx={{ pb: 8, maxWidth: 1024, mx: "auto", width: "100%" }}
+    >
+      <KasmBox>
+        <KasmTypography variant="caption" color="text.secondary">
+          <KasmBox
+            component={Link}
+            to="/admin/insights"
+            sx={{
+              color: "inherit",
+              textDecoration: "none",
+              "&:hover": { color: "primary.main" },
+            }}
           >
-            Cancel
-          </Button>
-          <Button
-            id="save-insight-btn"
-            variant="contained"
-            onClick={handleSave}
-            disabled={loading}
-            className="bg-[#00288e] text-white font-bold text-xs px-6 py-2 rounded-lg shadow"
-          >
-            {loading ? (
-              <CircularProgress size={16} color="inherit" />
-            ) : isEditMode ? (
-              'Update Article'
-            ) : canPublish ? (
-              'Publish / Save'
-            ) : (
-              'Save as Draft'
-            )}
-          </Button>
-        </div>
-      </div>
+            Insights
+          </KasmBox>
+          {" / "}
+          {isEditMode ? "Edit Publication" : "Create New"}
+        </KasmTypography>
+        <KasmTypography component="h1" sx={{ fontSize: 24, fontWeight: 800 }}>
+          {isEditMode
+            ? "Edit Financial Article"
+            : "Draft New Statutory Analysis"}
+        </KasmTypography>
+      </KasmBox>
 
-      {error && <Alert severity="error">{error}</Alert>}
+      {error && <KasmAlert severity="error">{error}</KasmAlert>}
 
-      {/* Editor Form */}
-      <form onSubmit={handleSave} className="space-y-6">
-        {/* Title, Slug & Category Card */}
-        <div className="bg-white p-6 sm:p-8 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-4">
-          <h3 className="font-bold text-base text-[#131b2e]">Article Identification</h3>
-
-          <TextField
-            id="editor-title"
-            label="Article Title *"
-            fullWidth
-            value={title}
-            onChange={handleTitleChange}
-            placeholder="e.g. Navigating the 2026 GST Reform: What Every CFO Needs to Know"
-            required
-          />
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <TextField
-              id="editor-slug"
-              label="URL Slug"
-              fullWidth
-              size="small"
-              value={slug}
-              onChange={(e) => setSlug(e.target.value)}
-              helperText="Public path: /insights/:slug"
-            />
-            <TextField
-              id="editor-category"
-              select
-              label="Category *"
-              fullWidth
-              size="small"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              {InsightCategories.map((c) => (
-                <MenuItem key={c} value={c}>
-                  {c}
-                </MenuItem>
-              ))}
-            </TextField>
-          </div>
-
-          <TextField
+      <KasmSectionCard title="Article Identification">
+        <KasmStack spacing={2}>
+          <KasmGrid container spacing={2}>
+            <KasmGrid size={{ xs: 12, sm: 8 }}>
+              <KasmInput
+                id="editor-title"
+                name="title"
+                label="Article Title"
+                fullWidth
+                value={title}
+                onChange={handleTitleChange}
+                placeholder="e.g. Navigating the 2026 GST Reform: What Every CFO Needs to Know"
+                required
+              />
+            </KasmGrid>
+            <KasmGrid size={{ xs: 12, sm: 4 }}>
+              <KasmDropdownInput
+                id="editor-category"
+                name="category"
+                label="Category"
+                size="small"
+                placeholder="Select a category"
+                value={category}
+                onChange={(event) => setCategory(event.target.value)}
+                options={InsightCategories.map((value) => ({
+                  label: value,
+                  value,
+                }))}
+              />
+            </KasmGrid>
+          </KasmGrid>
+          <KasmInput
             id="editor-summary"
-            label="Executive Summary / Abstract *"
+            name="summary"
+            label="Executive Summary / Abstract"
             multiline
             rows={2}
             fullWidth
             value={summary}
-            onChange={(e) => setSummary(e.target.value)}
+            onChange={(event) => setSummary(event.target.value)}
             placeholder="Brief 2-3 sentence overview highlighting the financial impact..."
           />
-        </div>
+        </KasmStack>
+      </KasmSectionCard>
 
-        {/* Featured Image & Presets */}
-        <div className="bg-white p-6 sm:p-8 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-bold text-base text-[#131b2e] flex items-center gap-2">
-              <span className="material-symbols-outlined text-[#00288e]">image</span>
+      <KasmSectionCard
+        title={
+          <KasmStack
+            direction="row"
+            spacing={1}
+            sx={{ alignItems: "center", color: "primary.main" }}
+          >
+            <KasmIcon name="image" size={18} />
+            <KasmTypography
+              component="h2"
+              sx={{ fontSize: 18, fontWeight: 800, color: "text.primary" }}
+            >
               Featured Cover Image
-            </h3>
-            <input
-              type="file"
-              ref={imageInputRef}
-              accept="image/*"
-              className="hidden"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                try {
-                  const uploaded = await uploadMediaFile.mutateAsync({
-                    file,
-                    title: title || 'Insight Cover',
-                    category: 'Insight Hero',
-                  });
-                  setFeaturedImage(uploaded.url);
-                } catch (err) {
-                  setError('Failed to upload image: ' + err.message);
-                }
-              }}
-            />
-            <Button
+            </KasmTypography>
+          </KasmStack>
+        }
+        subtitle="Required — select a cover image from the Media Library."
+        headerActions={
+          <KasmStack direction="row" spacing={1}>
+            <KasmButton
               size="small"
               variant="outlined"
-              onClick={() => imageInputRef.current?.click()}
-              disabled={imageUploading}
-              startIcon={<span className="material-symbols-outlined text-sm">upload_file</span>}
-              className="border-[#00288e] text-[#00288e] text-xs font-bold"
+              type="button"
+              onClick={() => setMediaPickerOpen(true)}
+              startIcon={<KasmIcon name="image" size={16} />}
             >
-              {imageUploading ? 'Uploading...' : 'Upload Image File'}
-            </Button>
-          </div>
-
-          <TextField
-            id="editor-featured-image"
-            label="Image URL *"
-            fullWidth
-            size="small"
-            value={featuredImage}
-            onChange={(e) => setFeaturedImage(e.target.value)}
-            placeholder="https://..."
-          />
-
-          <div>
-            <span className="text-xs font-semibold text-[#565e74] mr-2">Curated Editorial Photography:</span>
-            <div className="flex flex-wrap gap-2 mt-2">
-              {insightImagePresets.map((img, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setFeaturedImage(img.url)}
-                  className={`text-xs px-3 py-1.5 rounded-lg border text-left transition-all ${
-                    featuredImage === img.url
-                      ? 'border-[#00288e] bg-[#dae2fd] text-[#00288e] font-bold'
-                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                  }`}
-                >
-                  {img.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {featuredImage && (
-            <div className="w-full h-44 bg-slate-100 rounded-xl overflow-hidden border border-slate-200 mt-2 relative group">
-              <img src={featuredImage} alt="Cover Preview" className="w-full h-full object-cover" />
-              <div className="absolute bottom-2 right-2 bg-[#131b2e]/80 text-white text-[10px] px-2 py-0.5 rounded font-mono">
-                Preview
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Regulatory Context & Firm Take */}
-        <div className="bg-white p-6 sm:p-8 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-4">
-          <h3 className="font-bold text-base text-[#131b2e]">Statutory Context & Strategic Firm Take</h3>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <TextField
-              id="editor-news-source"
-              label="Regulatory Source / Notification"
-              size="small"
-              fullWidth
-              value={newsSource}
-              onChange={(e) => setNewsSource(e.target.value)}
-              placeholder="e.g. CBIC Notification No. 12/2026"
-            />
-            <TextField
-              id="editor-news-date"
-              label="Notification / Circular Date"
-              size="small"
-              fullWidth
-              value={newsDate}
-              onChange={(e) => setNewsDate(e.target.value)}
-              placeholder="e.g. October 24, 2026"
-            />
-          </div>
-
-          <TextField
-            id="editor-firm-take"
-            label="KASM & Co. Strategic Firm Take (Partner Commentary) *"
-            multiline
-            rows={3}
-            fullWidth
-            value={firmTake}
-            onChange={(e) => setFirmTake(e.target.value)}
-            placeholder="The firm's expert perspective, recommendation, and operational stance..."
-          />
-        </div>
-
-        {/* Key Implications Bullet List Builder */}
-        <div className="bg-white p-6 sm:p-8 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-bold text-base text-[#131b2e]">Key Implications for Leadership</h3>
-            <span className="text-xs text-slate-400">Action items displayed in high-contrast card</span>
-          </div>
-
-          <div className="space-y-2">
-            {keyImplications.map((imp, idx) => (
-              <div
-                key={idx}
-                className="flex items-center justify-between gap-3 p-3 bg-[#fbf8ff] rounded-xl border border-slate-200 text-xs text-[#131b2e]"
+              {featuredImage ? "Change Image" : "Choose from Media Library"}
+            </KasmButton>
+            {featuredImage && (
+              <KasmButton
+                size="small"
+                variant="text"
+                color="error"
+                type="button"
+                onClick={() => setFeaturedImage("")}
               >
-                <div className="flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-[#dae2fd] text-[#00288e] font-bold flex items-center justify-center text-[10px]">
-                    {idx + 1}
-                  </span>
-                  <span>{imp}</span>
-                </div>
-                <IconButton
-                  size="small"
-                  onClick={() => handleRemoveImplication(idx)}
-                  className="text-rose-500 hover:bg-rose-50"
+                Remove
+              </KasmButton>
+            )}
+          </KasmStack>
+        }
+      >
+        <KasmStack spacing={2}>
+          {featuredImage ? (
+            <KasmStack spacing={1}>
+              <KasmBox
+                sx={{
+                  width: "100%",
+                  height: 196,
+                  borderRadius: 0.5,
+                  overflow: "hidden",
+                  border: 1,
+                  borderColor: "divider",
+                  position: "relative",
+                  bgcolor: "action.hover",
+                }}
+              >
+                <KasmBox
+                  component="img"
+                  src={featuredImage}
+                  alt={selectedAsset?.title || "Cover Preview"}
+                  sx={{
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "cover",
+                    display: "block",
+                  }}
+                />
+                <KasmTypography
+                  sx={{
+                    position: "absolute",
+                    bottom: 8,
+                    right: 8,
+                    bgcolor: "rgba(19,27,46,0.8)",
+                    color: "common.white",
+                    fontSize: 10,
+                    fontFamily: "monospace",
+                    px: 1,
+                    py: 0.25,
+                    borderRadius: 0.5,
+                  }}
                 >
-                  <span className="material-symbols-outlined text-sm">delete</span>
-                </IconButton>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex gap-2">
-            <TextField
-              id="editor-new-implication"
-              label="Add New Implication / Action Point"
-              size="small"
-              fullWidth
-              value={newImplicationInput}
-              onChange={(e) => setNewImplicationInput(e.target.value)}
-              placeholder="e.g. Conduct vendor ITC rating assessment before Q3 closes"
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleAddImplication();
-                }
+                  {selectedAsset?.title || "Selected Cover"}
+                </KasmTypography>
+              </KasmBox>
+            </KasmStack>
+          ) : (
+            <KasmBox
+              sx={{
+                p: 3,
+                borderRadius: 0.5,
+                border: "1px dashed",
+                borderColor: "divider",
+                textAlign: "center",
+                bgcolor: "background.default",
               }}
-            />
-            <Button
+            >
+              <KasmTypography variant="body2" color="text.secondary">
+                No cover image selected. Pick an asset uploaded in the Media
+                Library.
+              </KasmTypography>
+            </KasmBox>
+          )}
+        </KasmStack>
+      </KasmSectionCard>
+
+      <KasmModal
+        open={mediaPickerOpen}
+        handleClose={() => setMediaPickerOpen(false)}
+        title="Select from Media Library"
+        secondaryHeader="Choose an uploaded asset for this insight's cover image."
+        maxWidth="md"
+        dialogContent={
+          <KasmGrid size={{ xs: 12 }}>
+            <KasmBox sx={{ py: 1 }}>
+              {mediaQuery.isPending ? (
+                <KasmTypography variant="body2" color="text.secondary">
+                  Loading media library...
+                </KasmTypography>
+              ) : mediaAssets.length === 0 ? (
+                <KasmNoDataPresent
+                  title="No media assets yet"
+                  message="Upload images in the Media Library first, then select them here."
+                  variant="iconWithText"
+                  height="auto"
+                >
+                  <KasmBox sx={{ mt: 1.5 }}>
+                    <KasmButton
+                      variant="contained"
+                      size="small"
+                      component={Link}
+                      to="/admin/media"
+                    >
+                      Go to Media Library
+                    </KasmButton>
+                  </KasmBox>
+                </KasmNoDataPresent>
+              ) : (
+                <KasmGrid container spacing={2}>
+                  {mediaAssets.map((asset) => {
+                    const isSelected = featuredImage === asset.url;
+                    return (
+                      <KasmGrid key={asset.id} size={{ xs: 12, sm: 6, md: 4 }}>
+                        <KasmBox
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => {
+                            setFeaturedImage(asset.url);
+                            setMediaPickerOpen(false);
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              setFeaturedImage(asset.url);
+                              setMediaPickerOpen(false);
+                            }
+                          }}
+                          sx={{
+                            border: 2,
+                            borderColor: isSelected
+                              ? "primary.main"
+                              : "divider",
+                            borderRadius: 0.5,
+                            overflow: "hidden",
+                            cursor: "pointer",
+                            bgcolor: "background.paper",
+                            "&:hover": { borderColor: "primary.main" },
+                          }}
+                        >
+                          <KasmBox
+                            sx={{
+                              aspectRatio: "16 / 10",
+                              bgcolor: "action.hover",
+                              overflow: "hidden",
+                            }}
+                          >
+                            <KasmBox
+                              component="img"
+                              src={asset.url}
+                              alt={asset.title}
+                              sx={{
+                                width: "100%",
+                                height: "100%",
+                                objectFit: "cover",
+                                display: "block",
+                              }}
+                            />
+                          </KasmBox>
+                          <KasmBox sx={{ p: 1.25 }}>
+                            <KasmTypography
+                              variant="caption"
+                              sx={{
+                                fontWeight: 700,
+                                display: "-webkit-box",
+                                WebkitLineClamp: 1,
+                                WebkitBoxOrient: "vertical",
+                                overflow: "hidden",
+                              }}
+                            >
+                              {asset.title}
+                            </KasmTypography>
+                          </KasmBox>
+                        </KasmBox>
+                      </KasmGrid>
+                    );
+                  })}
+                </KasmGrid>
+              )}
+            </KasmBox>
+          </KasmGrid>
+        }
+        actions={
+          <KasmStack direction="row" spacing={1}>
+            <KasmButton variant="outlined" component={Link} to="/admin/media">
+              Manage Media Library
+            </KasmButton>
+            <KasmButton
               variant="outlined"
-              onClick={handleAddImplication}
-              className="border-[#00288e] text-[#00288e] text-xs font-bold whitespace-nowrap"
+              onClick={() => setMediaPickerOpen(false)}
             >
-              Add Point
-            </Button>
-          </div>
-        </div>
+              Close
+            </KasmButton>
+          </KasmStack>
+        }
+      />
 
-        {/* Main Content Body */}
-        <div className="bg-white p-6 sm:p-8 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-4">
-          <h3 className="font-bold text-base text-[#131b2e]">Full Editorial Body Content *</h3>
-          <TextField
-            id="editor-content-body"
-            multiline
-            rows={10}
-            fullWidth
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            placeholder="Write the full financial analysis, statutory breakdown, section references..."
-            required
+      <KasmSectionCard title="Full Editorial Body Content">
+        <KasmInput
+          id="editor-content-body"
+          name="content"
+          multiline
+          rows={10}
+          fullWidth
+          value={content}
+          onChange={(event) => setContent(event.target.value)}
+          placeholder="Write the full financial analysis, statutory breakdown, section references..."
+          required
+        />
+      </KasmSectionCard>
+
+      <KasmSectionCard
+        title="Statutory Context, Firm Take & Key Implications"
+        subtitle="Optional — enable when citing a circular, ruling, partner commentary, or leadership action points."
+        headerActions={
+          <KasmInputToggleSwitch
+            id="editor-show-statutory"
+            name="showStatutory"
+            label={showStatutory ? "Included" : "Add optional section"}
+            value={showStatutory}
+            onChange={setShowStatutory}
           />
-        </div>
-
-        {/* Publication Settings */}
-        <div className="bg-white p-6 sm:p-8 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-4">
-          <h3 className="font-bold text-base text-[#131b2e]">Publishing & Metadata</h3>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <TextField
-              id="editor-status"
-              select
-              label="Status"
-              size="small"
+        }
+      >
+        {showStatutory ? (
+          <KasmStack spacing={2.5}>
+            <KasmGrid container spacing={2}>
+              <KasmGrid size={{ xs: 12, sm: 6 }}>
+                <KasmInput
+                  id="editor-news-source"
+                  name="newsSource"
+                  label="Regulatory Source / Notification"
+                  size="small"
+                  fullWidth
+                  value={newsSource}
+                  onChange={(event) => setNewsSource(event.target.value)}
+                  placeholder="e.g. CBIC Notification No. 12/2026"
+                />
+              </KasmGrid>
+              <KasmGrid size={{ xs: 12, sm: 6 }}>
+                <KasmInput
+                  id="editor-news-date"
+                  name="newsDate"
+                  label="Notification / Circular Date"
+                  size="small"
+                  fullWidth
+                  value={newsDate}
+                  onChange={(event) => setNewsDate(event.target.value)}
+                  placeholder="e.g. October 24, 2026"
+                />
+              </KasmGrid>
+              <KasmGrid size={{ xs: 12 }}>
+                <KasmInput
+                  id="editor-source-url"
+                  name="sourceUrl"
+                  type="url"
+                  label="Official Reference Link (URL)"
+                  size="small"
+                  fullWidth
+                  value={sourceUrl}
+                  onChange={(event) => setSourceUrl(event.target.value)}
+                  placeholder="https://cbic-gst.gov.in/..."
+                />
+              </KasmGrid>
+            </KasmGrid>
+            <KasmInput
+              id="editor-firm-take"
+              name="firmTake"
+              label="KASM & Co. Strategic Firm Take (Partner Commentary)"
+              multiline
+              rows={3}
               fullWidth
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-              helperText={!canPublish ? 'Associate role requires Partner review to Publish.' : undefined}
-            >
-              {canPublish && <MenuItem value="Published">Published</MenuItem>}
-              <MenuItem value="Draft">Draft (Internal Submission)</MenuItem>
-              {canPublish && <MenuItem value="Scheduled">Scheduled</MenuItem>}
-            </TextField>
-
-            <TextField
-              id="editor-publish-date"
-              type="date"
-              label="Publish Date"
-              size="small"
-              fullWidth
-              slotProps={{ inputLabel: { shrink: true } }}
-              value={publishAtDate}
-              onChange={(e) => setPublishAtDate(e.target.value)}
+              value={firmTake}
+              onChange={(event) => setFirmTake(event.target.value)}
+              placeholder="The firm's expert perspective, recommendation, and operational stance..."
             />
 
-            <TextField
-              id="editor-read-time"
-              type="number"
-              label="Read Time (Minutes)"
-              size="small"
-              fullWidth
-              value={readTime}
-              onChange={(e) => setReadTime(Number(e.target.value))}
-            />
-          </div>
+            <KasmStack spacing={1.5}>
+              <KasmTypography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                Key Implications for Leadership
+              </KasmTypography>
+              {keyImplications.length > 0 && (
+                <KasmStack spacing={1}>
+                  {keyImplications.map((implication, index) => (
+                    <KasmBox
+                      key={`${implication}-${index}`}
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 1,
+                        p: 1,
+                        borderRadius: 0.5,
+                        border: 1,
+                        borderColor: "divider",
+                        bgcolor: "background.default",
+                      }}
+                    >
+                      <KasmStack
+                        direction="row"
+                        spacing={1}
+                        sx={{ alignItems: "center", minWidth: 0 }}
+                      >
+                        <KasmBox
+                          sx={{
+                            width: 20,
+                            height: 20,
+                            borderRadius: "50%",
+                            bgcolor: "secondary.light",
+                            color: "primary.main",
+                            fontSize: 10,
+                            fontWeight: 800,
+                            display: "grid",
+                            placeItems: "center",
+                            flexShrink: 0,
+                          }}
+                        >
+                          {index + 1}
+                        </KasmBox>
+                        <KasmTypography variant="caption">
+                          {implication}
+                        </KasmTypography>
+                      </KasmStack>
+                      <KasmIconButton
+                        size="small"
+                        aria-label="Remove implication"
+                        onClick={() => handleRemoveImplication(index)}
+                      >
+                        <KasmIcon name="trash-2" size={16} />
+                      </KasmIconButton>
+                    </KasmBox>
+                  ))}
+                </KasmStack>
+              )}
+              <KasmStack
+                direction={{ xs: "column", sm: "row" }}
+                spacing={1}
+                sx={{ alignItems: { sm: "flex-end" } }}
+              >
+                <KasmBox sx={{ flex: 1, width: "100%" }}>
+                  <KasmInput
+                    id="editor-new-implication"
+                    name="newImplication"
+                    label="Add New Implication / Action Point"
+                    size="small"
+                    fullWidth
+                    value={newImplicationInput}
+                    onChange={(event) => setNewImplicationInput(event.target.value)}
+                    placeholder="e.g. Conduct vendor ITC rating assessment before Q3 closes"
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        handleAddImplication();
+                      }
+                    }}
+                  />
+                </KasmBox>
+                <KasmButton
+                  size="small"
+                  variant="outlined"
+                  type="button"
+                  onClick={handleAddImplication}
+                  sx={{ flexShrink: 0 }}
+                >
+                  Add Point
+                </KasmButton>
+              </KasmStack>
+            </KasmStack>
+          </KasmStack>
+        ) : (
+          <KasmTypography variant="caption" color="text.secondary">
+            Skipped for general articles. Toggle on above to attach a statutory source, partner commentary, or leadership action points.
+          </KasmTypography>
+        )}
+      </KasmSectionCard>
 
-          <TextField
+      <KasmSectionCard
+        title="Publishing & Metadata"
+        subtitle={`Estimated read time: ~${estimatedReadTime} min (${wordCount} words)`}
+      >
+        <KasmStack spacing={2}>
+          <KasmGrid container spacing={2}>
+            <KasmGrid size={{ xs: 12, sm: 4 }}>
+              <KasmDropdownInput
+                id="editor-author"
+                name="author"
+                label="Published By"
+                size="small"
+                placeholder="Select firm member"
+                value={selectedAuthorId}
+                onChange={(event) => setSelectedAuthorId(event.target.value)}
+                options={[
+                  ...(legacyAuthor
+                    ? [
+                        {
+                          label: `${legacyAuthor.name} (${legacyAuthor.role || "Author"})`,
+                          value: "__legacy__",
+                        },
+                      ]
+                    : []),
+                  ...firmMembers.map((member) => ({
+                    label: `${member.name} (${member.role})`,
+                    value: member.id,
+                  })),
+                ]}
+              />
+            </KasmGrid>
+            <KasmGrid size={{ xs: 12, sm: 4 }}>
+              <KasmDropdownInput
+                id="editor-status"
+                name="status"
+                label="Status"
+                size="small"
+                placeholder="Select status"
+                value={status}
+                onChange={(event) => setStatus(event.target.value)}
+                options={statusOptions}
+                helperText={
+                  !canPublish
+                    ? "Associate role requires Partner review to Publish."
+                    : undefined
+                }
+              />
+            </KasmGrid>
+            <KasmGrid size={{ xs: 12, sm: 4 }}>
+              <KasmInput
+                id="editor-publish-date"
+                name="publishAt"
+                type="date"
+                label="Publish Date"
+                size="small"
+                fullWidth
+                placeholder="YYYY-MM-DD"
+                value={publishAtDate}
+                onChange={(event) => setPublishAtDate(event.target.value)}
+              />
+            </KasmGrid>
+          </KasmGrid>
+          {activeAuthor && (
+            <KasmStack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
+              {activeAuthor.avatar ? (
+                <KasmBox
+                  component="img"
+                  src={activeAuthor.avatar}
+                  alt={activeAuthor.name}
+                  sx={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: "50%",
+                    objectFit: "cover",
+                    border: 1,
+                    borderColor: "divider",
+                    flexShrink: 0,
+                  }}
+                />
+              ) : (
+                <KasmBox
+                  sx={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: "50%",
+                    bgcolor: "secondary.light",
+                    color: "primary.main",
+                    fontSize: 12,
+                    fontWeight: 800,
+                    display: "grid",
+                    placeItems: "center",
+                    flexShrink: 0,
+                  }}
+                >
+                  {getAuthorInitials(activeAuthor.name)}
+                </KasmBox>
+              )}
+              <KasmBox sx={{ minWidth: 0 }}>
+                <KasmTypography variant="caption" sx={{ fontWeight: 700, display: "block" }}>
+                  {activeAuthor.name}
+                </KasmTypography>
+                <KasmTypography sx={{ fontSize: 11, color: "text.secondary", display: "block" }}>
+                  {activeAuthor.role || "Firm Member"} • Public byline preview
+                </KasmTypography>
+              </KasmBox>
+            </KasmStack>
+          )}
+          <KasmInput
             id="editor-tags"
+            name="tags"
             label="Tags (Comma separated)"
             size="small"
             fullWidth
             value={tagsInput}
-            onChange={(e) => setTagsInput(e.target.value)}
+            onChange={(event) => setTagsInput(event.target.value)}
             placeholder="GST, Rule 88C, CFO Advisory, Tax"
           />
-
-          <div className="flex flex-wrap gap-6 pt-2">
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={featured}
-                  onChange={(e) => setFeatured(e.target.checked)}
-                  color="primary"
-                />
-              }
+          <KasmStack
+            direction="row"
+            spacing={2}
+            sx={{ flexWrap: "wrap", pt: 1 }}
+          >
+            <KasmInputToggleSwitch
+              id="editor-featured"
+              name="featured"
               label="Featured on Insights Hub Hero"
+              value={featured}
+              onChange={setFeatured}
             />
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={isDailyTake}
-                  onChange={(e) => setIsDailyTake(e.target.checked)}
-                  color="primary"
-                />
-              }
+            <KasmInputToggleSwitch
+              id="editor-daily-take"
+              name="isDailyTake"
               label="Display in Daily Takes Feed"
+              value={isDailyTake}
+              onChange={setIsDailyTake}
             />
-          </div>
-        </div>
+          </KasmStack>
+        </KasmStack>
+      </KasmSectionCard>
 
-        {/* Action Buttons */}
-        <div className="flex justify-end gap-3 pt-4">
-          <Button
-            variant="outlined"
-            onClick={() => navigate('/admin/insights')}
-            className="border-slate-300 text-slate-700 font-bold px-6 py-2.5 rounded-lg"
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            variant="contained"
-            disabled={loading}
-            className="bg-[#00288e] hover:bg-[#1e40af] text-white font-bold px-8 py-2.5 rounded-lg shadow-md"
-          >
-            {loading ? (
-              <CircularProgress size={18} color="inherit" />
-            ) : isEditMode ? (
-              'Update Article'
-            ) : canPublish ? (
-              'Save & Publish Insight'
-            ) : (
-              'Save Draft for Review'
-            )}
-          </Button>
-        </div>
-      </form>
-    </div>
+      <KasmStack
+        direction="row"
+        spacing={1}
+        sx={{ justifyContent: "flex-end" }}
+      >
+        <KasmButton
+          variant="outlined"
+          type="button"
+          onClick={() => navigate("/admin/insights")}
+        >
+          Cancel
+        </KasmButton>
+        <KasmButton
+          type="submit"
+          variant="contained"
+          loading={loading}
+          disabled={loading}
+        >
+          {submitLabel}
+        </KasmButton>
+      </KasmStack>
+    </KasmStack>
   );
 };

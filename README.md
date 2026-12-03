@@ -11,7 +11,7 @@ The public experience and admin workflows are implemented. Production deployment
 - React 19, Vite 6, React Router 7
 - Tailwind CSS 4 and Material UI
 - Supabase Auth, PostgreSQL, Row Level Security, Storage, and Edge Functions
-- EmailJS for consultation notifications
+- Resend for enquiry, claim, reject, and newsletter mail
 - Resend through authenticated Supabase Edge Functions for newsletters
 
 ## Local setup
@@ -49,7 +49,7 @@ npm run clean
 - Resend secrets never use a `VITE_` variable and never enter the browser bundle.
 - Production admin and PII operations fail closed when Supabase is unavailable.
 
-Do not commit `.env.local`, service-role keys, Resend keys, or EmailJS private credentials. Rotate any Resend key that has previously been included in a browser build.
+Do not commit `.env.local`, service-role keys, or Resend keys. Rotate any Resend key that has previously been included in a browser build.
 
 ## Repository guide
 

@@ -1,8 +1,27 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { TextField, Button, Snackbar, Alert, CircularProgress, Chip, IconButton } from '@mui/material';
+import React, { useRef, useState } from 'react';
+import {
+  KasmAlert,
+  KasmBox,
+  KasmButton,
+  KasmCard,
+  KasmChip,
+  KasmGrid,
+  KasmIcon,
+  KasmIconButton,
+  KasmInput,
+  KasmModal,
+  KasmNoDataPresent,
+  KasmSectionCard,
+  KasmSnackbar,
+  KasmStack,
+  KasmTypography,
+} from '../../components/common/package';
 import { MediaGridSkeleton } from '../../components/ui/Skeleton';
 import { api } from '../../services/api';
 import { useDeleteMedia, useMedia, useUploadMedia, useUploadMediaFile } from '../../services/query/useApiQueries';
+import { friendlyPortalError } from '../../utils/portalErrors';
+
+const clamp = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 
 export const AdminMedia = () => {
   const mediaQuery = useMedia();
@@ -10,47 +29,29 @@ export const AdminMedia = () => {
   const uploadMediaFile = useUploadMediaFile();
   const deleteMedia = useDeleteMedia();
   const images = mediaQuery.data || [];
-  const [refreshing, setRefreshing] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newUrl, setNewUrl] = useState('');
-  const [toast, setToast] = useState(null);
+  const [toast, setToast] = useState({ message: '', color: 'info' });
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef(null);
   const category = 'Insight Hero';
-
   const isSupabaseReady = api.auth.isConfigured();
   const uploading = uploadMedia.isPending || uploadMediaFile.isPending;
-  const loading = mediaQuery.isPending || refreshing;
+  const loading = mediaQuery.isPending;
 
-  useEffect(() => {
-    if (mediaQuery.isError) {
-      console.warn('Failed to load media:', mediaQuery.error);
-    }
-  }, [mediaQuery.isError, mediaQuery.error]);
+  const loadMedia = () => mediaQuery.refetch();
 
-  const loadMedia = async () => {
-    setRefreshing(true);
-    try {
-      await mediaQuery.refetch();
-    } finally {
-      setRefreshing(false);
-    }
-  };
-
-  const handleAddMediaUrl = async (e) => {
-    e.preventDefault();
+  const handleAddMediaUrl = async (event) => {
+    event.preventDefault();
     if (!newUrl) return;
     try {
-      await uploadMedia.mutateAsync({
-        title: newTitle || 'Corporate Asset',
-        url: newUrl,
-        category,
-      });
+      await uploadMedia.mutateAsync({ title: newTitle || 'Corporate Asset', url: newUrl, category });
       setNewTitle('');
       setNewUrl('');
-      setToast('Media asset registered successfully');
+      setToast({ message: 'Media asset registered successfully', color: 'success' });
     } catch (err) {
-      setToast(err.message || 'Failed to add image');
+      setToast({ message: err.message || 'Failed to add image', color: 'error' });
     }
   };
 
@@ -60,233 +61,172 @@ export const AdminMedia = () => {
     try {
       for (const file of Array.from(files)) {
         if (!file.type.startsWith('image/')) continue;
-        await uploadMediaFile.mutateAsync({
-          file,
-          title: newTitle || file.name.replace(/\.[^/.]+$/, ''),
-          category,
-        });
-        count++;
+        await uploadMediaFile.mutateAsync({ file, title: newTitle || file.name.replace(/\.[^/.]+$/, ''), category });
+        count += 1;
       }
-      setToast(`${count} image(s) uploaded and stored successfully.`);
+      setToast({ message: `${count} image(s) uploaded and stored successfully.`, color: 'success' });
       setNewTitle('');
     } catch (err) {
-      setToast(err.message || 'Upload error');
+      setToast({ message: err.message || 'Upload error', color: 'error' });
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to remove this media asset?')) return;
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
     try {
-      await deleteMedia.mutateAsync(id);
-      setToast('Image asset removed.');
+      await deleteMedia.mutateAsync(deleteTarget.id);
+      setDeleteTarget(null);
+      setToast({ message: 'Image asset removed.', color: 'info' });
     } catch (_err) {
-      setToast('Failed to delete asset');
+      setToast({ message: 'Failed to delete asset', color: 'error' });
     }
   };
 
   const handleCopy = (url) => {
     navigator.clipboard.writeText(url);
-    setToast('Image URL copied to clipboard');
+    setToast({ message: 'Image URL copied to clipboard', color: 'info' });
   };
 
   return (
-    <div className="space-y-6 pb-16">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-extrabold text-[#131b2e] tracking-tight">
-            Media Library & Image Storage
-          </h1>
-          <p className="text-xs text-[#565e74] mt-0.5">
-            Store and manage high-resolution header images, statutory charts, and publication covers.
-          </p>
-        </div>
+    <KasmStack spacing={2} sx={{ pb: 8 }}>
+      <KasmBox sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', gap: 1 }}>
+        <KasmStack spacing={1}>
+          <KasmTypography component="h1" sx={{ fontSize: 24, fontWeight: 800 }}>Media Library & Image Storage</KasmTypography>
+          <KasmTypography variant="caption" color="text.secondary">Store and manage high-resolution header images, statutory charts, and publication covers.</KasmTypography>
+        </KasmStack>
+        <KasmChip icon={<KasmIcon name="database" size={14} />} label={isSupabaseReady ? 'Supabase Storage Active' : 'Local Storage Mode'} size="small" color={isSupabaseReady ? 'success' : 'warning'} />
+      </KasmBox>
 
-        <div className="flex items-center gap-2">
-          <Chip
-            icon={<span className="material-symbols-outlined text-xs">storage</span>}
-            label={isSupabaseReady ? 'Supabase Storage Active' : 'Local Storage Mode'}
-            size="small"
-            className={`text-[11px] font-bold ${
-              isSupabaseReady ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'
-            }`}
-          />
-        </div>
-      </div>
+      {mediaQuery.isError && <KasmAlert severity="error">{friendlyPortalError(mediaQuery.error)}</KasmAlert>}
 
-      {/* Upload Zone & Register Card */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Drag & Drop File Upload */}
-        <div className="lg:col-span-6 bg-white p-6 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-4">
-          <h3 className="font-bold text-sm text-[#131b2e] flex items-center gap-2">
-            <span className="material-symbols-outlined text-[#00288e]">upload_file</span>
-            Upload Local Image File
-          </h3>
-
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragOver(true);
-            }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragOver(false);
-              handleFileUpload(e.dataTransfer.files);
-            }}
-            onClick={() => fileInputRef.current?.click()}
-            className={`border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-all ${
-              dragOver
-                ? 'border-[#00288e] bg-[#f4f2fc]'
-                : 'border-slate-300 hover:border-[#00288e] hover:bg-[#fbf8ff]'
-            }`}
+      <KasmGrid container spacing={2}>
+        <KasmGrid size={{ xs: 12, lg: 6 }}>
+          <KasmSectionCard
+            title={(
+              <KasmStack direction="row" spacing={1} sx={{ alignItems: 'center', color: 'primary.main' }}>
+                <KasmIcon name="upload" size={18} />
+                <KasmTypography component="h2" sx={{ fontSize: 18, fontWeight: 800, color: 'text.primary' }}>Upload Local Image File</KasmTypography>
+              </KasmStack>
+            )}
+            sx={{ height: '100%' }}
           >
-            <input
-              type="file"
-              ref={fileInputRef}
-              onChange={(e) => handleFileUpload(e.target.files)}
-              accept="image/*"
-              multiple
-              className="hidden"
-            />
-            <div className="w-12 h-12 rounded-full bg-[#dae2fd] text-[#00288e] flex items-center justify-center mx-auto mb-3">
-              <span className="material-symbols-outlined text-2xl">add_photo_alternate</span>
-            </div>
-            <div className="font-bold text-sm text-[#131b2e]">
-              {uploading ? 'Processing Image Upload...' : 'Click to select or drag image here'}
-            </div>
-            <p className="text-xs text-[#565e74] mt-1">
-              Supports PNG, JPG, WEBP, SVG up to 10MB
-            </p>
-          </div>
-        </div>
-
-        {/* URL Registration */}
-        <div className="lg:col-span-6 bg-white p-6 rounded-2xl border border-[#e3e1eb] luxury-card-shadow space-y-4 flex flex-col justify-between">
-          <div>
-            <h3 className="font-bold text-sm text-[#131b2e] flex items-center gap-2">
-              <span className="material-symbols-outlined text-[#00288e]">link</span>
-              Register Image via CDN or Web URL
-            </h3>
-            <p className="text-xs text-[#565e74] mt-1">
-              Link external photography from Unsplash, Google Storage, or corporate CDN.
-            </p>
-          </div>
-
-          <form onSubmit={handleAddMediaUrl} className="space-y-3">
-            <TextField
-              id="media-title"
-              label="Asset Title"
-              size="small"
-              fullWidth
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="e.g. Budget 2026 Analysis Hero"
-            />
-            <TextField
-              id="media-url"
-              label="Image URL (HTTPS) *"
-              size="small"
-              fullWidth
-              value={newUrl}
-              onChange={(e) => setNewUrl(e.target.value)}
-              placeholder="https://images.unsplash.com/photo-..."
-              required
-            />
-            <Button
-              type="submit"
-              variant="contained"
-              fullWidth
-              disabled={uploading}
-              className="bg-[#00288e] text-white text-xs font-bold py-2.5 rounded-xl shadow-sm"
+            <KasmBox
+              onDragOver={(event) => { event.preventDefault(); setDragOver(true); }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={(event) => { event.preventDefault(); setDragOver(false); handleFileUpload(event.dataTransfer.files); }}
+              onClick={() => fileInputRef.current?.click()}
+              sx={{ border: '2px dashed', borderColor: dragOver ? 'primary.main' : 'divider', bgcolor: dragOver ? 'action.hover' : 'transparent', borderRadius: 0.5, p: 4, textAlign: 'center', cursor: 'pointer' }}
             >
-              {uploading ? <CircularProgress size={16} color="inherit" /> : 'Register Image Asset'}
-            </Button>
-          </form>
-        </div>
-      </div>
+              <input type="file" ref={fileInputRef} onChange={(event) => handleFileUpload(event.target.files)} accept="image/*" multiple hidden />
+              <KasmBox sx={{ width: 48, height: 48, borderRadius: '50%', bgcolor: 'secondary.light', color: 'primary.main', display: 'grid', placeItems: 'center', mx: 'auto', mb: 1.5 }}>
+                <KasmIcon name="image-plus" size={22} />
+              </KasmBox>
+              <KasmTypography sx={{ fontWeight: 800 }}>{uploading ? 'Processing Image Upload...' : 'Click to select or drag image here'}</KasmTypography>
+              <KasmTypography variant="caption" color="text.secondary">Supports PNG, JPG, WEBP, SVG up to 10MB</KasmTypography>
+            </KasmBox>
+          </KasmSectionCard>
+        </KasmGrid>
+        <KasmGrid size={{ xs: 12, lg: 6 }}>
+          <KasmSectionCard
+            component="form"
+            onSubmit={handleAddMediaUrl}
+            title={(
+              <KasmStack direction="row" spacing={1} sx={{ alignItems: 'center', color: 'primary.main' }}>
+                <KasmIcon name="link" size={18} />
+                <KasmTypography component="h2" sx={{ fontSize: 18, fontWeight: 800, color: 'text.primary' }}>Register Image via CDN or Web URL</KasmTypography>
+              </KasmStack>
+            )}
+            subtitle="Link external photography from Unsplash, Google Storage, or corporate CDN."
+            sx={{ height: '100%' }}
+          >
+            <KasmStack spacing={2}>
+              <KasmInput id="media-title" name="title" label="Asset Title" fullWidth value={newTitle} onChange={(event) => setNewTitle(event.target.value)} placeholder="e.g. Budget 2026 Analysis Hero" />
+              <KasmInput id="media-url" name="url" label="Image URL (HTTPS)" fullWidth required value={newUrl} onChange={(event) => setNewUrl(event.target.value)} placeholder="https://images.unsplash.com/photo-..." />
+              <KasmButton type="submit" variant="contained" fullWidth loading={uploading} disabled={uploading}>Register Image Asset</KasmButton>
+            </KasmStack>
+          </KasmSectionCard>
+        </KasmGrid>
+      </KasmGrid>
 
-      {/* Grid of Assets */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="font-bold text-base text-[#131b2e]">
-            Stored Media Assets ({images.length})
-          </h3>
-          <Button
+      <KasmSectionCard
+        title={`Stored Media Assets (${images.length})`}
+        headerActions={(
+          <KasmButton
             size="small"
+            variant="text"
             onClick={loadMedia}
-            startIcon={<span className="material-symbols-outlined text-sm">refresh</span>}
-            className="text-xs text-[#00288e]"
+            loading={mediaQuery.isFetching && !mediaQuery.isPending}
+            disabled={mediaQuery.isFetching}
+            startIcon={<KasmIcon name="refresh-cw" size={16} />}
           >
             Refresh
-          </Button>
-        </div>
-
-        {loading ? (
-          <MediaGridSkeleton />
-        ) : images.length === 0 ? (
-          <div className="p-8 text-center bg-white rounded-2xl border border-slate-200 text-slate-500 text-xs">
-            No media assets found. Upload or register an image URL above.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-            {images.map((img) => (
-              <div
-                key={img.id}
-                className="bg-white rounded-2xl border border-[#e3e1eb] overflow-hidden luxury-card-shadow flex flex-col justify-between group"
-              >
-                <div>
-                  <div className="aspect-[16/10] bg-slate-100 overflow-hidden relative">
-                    <img src={img.url} alt={img.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                    <div className="absolute top-2 left-2">
-                      <span className="bg-[#131b2e]/80 backdrop-blur-sm text-white text-[10px] font-bold px-2 py-0.5 rounded">
-                        {img.category || 'Asset'}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="p-4 space-y-1">
-                    <h4 className="font-bold text-xs text-[#131b2e] line-clamp-1">{img.title}</h4>
-                    <p className="text-[10px] font-mono text-slate-400 truncate">{img.url}</p>
-                  </div>
-                </div>
-
-                <div className="p-4 pt-0 flex gap-2">
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    fullWidth
-                    onClick={() => handleCopy(img.url)}
-                    className="border-slate-300 text-slate-700 text-xs font-bold py-1 rounded-lg hover:bg-slate-50"
-                    startIcon={<span className="material-symbols-outlined text-sm">content_copy</span>}
-                  >
-                    Copy URL
-                  </Button>
-                  <IconButton
-                    size="small"
-                    onClick={() => handleDelete(img.id)}
-                    className="text-rose-500 hover:bg-rose-50 border border-slate-200 rounded-lg px-2"
-                    title="Delete asset"
-                  >
-                    <span className="material-symbols-outlined text-sm">delete</span>
-                  </IconButton>
-                </div>
-              </div>
-            ))}
-          </div>
+          </KasmButton>
         )}
-      </div>
-
-      {/* Snackbar Notifications */}
-      <Snackbar
-        open={Boolean(toast)}
-        autoHideDuration={4000}
-        onClose={() => setToast(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
       >
-        <Alert onClose={() => setToast(null)} severity="info" className="text-xs font-semibold shadow-lg">
-          {toast}
-        </Alert>
-      </Snackbar>
-    </div>
+        {loading ? <MediaGridSkeleton /> : images.length === 0 ? (
+          <KasmNoDataPresent
+            message="No media assets found. Upload or register an image URL above."
+            variant="iconWithText"
+            height="auto"
+          />
+        ) : (
+          <KasmGrid container spacing={2}>
+            {images.map((image) => (
+              <KasmGrid key={image.id} size={{ xs: 12, sm: 6, md: 4 }}>
+                <KasmCard variant="outlined" elevation={1} disableContentPadding sx={{ borderRadius: 0.5, height: '100%', overflow: 'hidden' }}>
+                  <KasmBox sx={{ position: 'relative', aspectRatio: '16 / 10', overflow: 'hidden', bgcolor: 'action.hover' }}>
+                    <KasmBox component="img" src={image.url} alt={image.title} sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    <KasmTypography sx={{ position: 'absolute', top: 8, left: 8, bgcolor: 'rgba(19,27,46,0.8)', color: 'common.white', fontSize: 10, fontWeight: 800, px: 1, py: 0.25, borderRadius: 0.5 }}>{image.category || 'Asset'}</KasmTypography>
+                  </KasmBox>
+                  <KasmStack spacing={1} sx={{ p: 2 }}>
+                    <KasmTypography variant="caption" sx={{ fontWeight: 800, ...clamp }}>{image.title}</KasmTypography>
+                    <KasmTypography sx={{ fontSize: 10, fontFamily: 'monospace', color: 'text.disabled', ...clamp }}>{image.url}</KasmTypography>
+                    <KasmStack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                      <KasmButton size="small" variant="outlined" fullWidth onClick={() => handleCopy(image.url)} startIcon={<KasmIcon name="copy" size={14} />}>Copy URL</KasmButton>
+                      <KasmIconButton aria-label="Delete asset" onClick={() => setDeleteTarget(image)}><KasmIcon name="trash-2" size={16} /></KasmIconButton>
+                    </KasmStack>
+                  </KasmStack>
+                </KasmCard>
+              </KasmGrid>
+            ))}
+          </KasmGrid>
+        )}
+      </KasmSectionCard>
+
+      <KasmModal
+        open={Boolean(deleteTarget)}
+        handleClose={() => setDeleteTarget(null)}
+        title="Remove media asset?"
+        maxWidth="xs"
+        dialogContent={(
+          <KasmGrid size={{ xs: 12 }}>
+            <KasmStack spacing={1.5} sx={{ py: 1.5 }}>
+              <KasmTypography variant="body2">
+                Are you sure you want to remove <strong>{deleteTarget?.title || 'this media asset'}</strong>?
+              </KasmTypography>
+              <KasmTypography variant="caption" color="text.secondary">
+                This removes the asset from the library and cannot be undone.
+              </KasmTypography>
+            </KasmStack>
+          </KasmGrid>
+        )}
+        actions={(
+          <KasmStack direction="row" spacing={1}>
+            <KasmButton variant="outlined" onClick={() => setDeleteTarget(null)}>Cancel</KasmButton>
+            <KasmButton variant="error" onClick={confirmDelete} loading={deleteMedia.isPending} disabled={deleteMedia.isPending}>
+              Remove asset
+            </KasmButton>
+          </KasmStack>
+        )}
+      />
+
+      <KasmSnackbar
+        open={Boolean(toast.message)}
+        message={toast.message}
+        onClose={() => setToast({ message: '', color: 'info' })}
+        color={toast.color}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+      />
+    </KasmStack>
   );
 };

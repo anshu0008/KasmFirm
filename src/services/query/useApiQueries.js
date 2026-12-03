@@ -26,8 +26,12 @@ export function useMedia() {
   return useQuery({ queryKey: queryKeys.media.list(), queryFn: api.media.getAll });
 }
 
-export function useStaff() {
-  return useQuery({ queryKey: queryKeys.staff.list(), queryFn: api.staff.getAll });
+export function useStaff(enabled = true) {
+  return useQuery({ queryKey: queryKeys.staff.list(), queryFn: api.staff.getAll, enabled });
+}
+
+export function useAssignees(enabled = true) {
+  return useQuery({ queryKey: queryKeys.staff.assignees(), queryFn: api.staff.listAssignees, enabled });
 }
 
 export function useApiMutation({ mutationFn, invalidateKey }) {
@@ -55,6 +59,7 @@ export const domainMutations = {
   consultations: {
     submit: api.consultations.submit,
     updateStatus: ({ id, status, notes }) => api.consultations.updateStatus(id, status, notes),
+    applyAction: ({ id, action, input }) => api.consultations.applyAction(id, action, input),
     remove: api.consultations.delete,
     invalidateKey: queryKeys.consultations.all,
   },
@@ -84,6 +89,20 @@ export function useUpdateNewsletter() {
   return useDomainAction('newsletters', 'update');
 }
 
+export function useAttachNewsletterFile() {
+  return useApiMutation({
+    mutationFn: ({ id, file, previousPath }) => api.newsletters.attachFile(id, file, previousPath),
+    invalidateKey: queryKeys.newsletters.all,
+  });
+}
+
+export function useRemoveNewsletterFile() {
+  return useApiMutation({
+    mutationFn: ({ id, path }) => api.newsletters.removeAttachment(id, path),
+    invalidateKey: queryKeys.newsletters.all,
+  });
+}
+
 export function useDeleteNewsletter() {
   return useDomainAction('newsletters', 'remove');
 }
@@ -104,8 +123,12 @@ export function useDeleteSubscriber() {
   return useDomainAction('subscribers', 'remove');
 }
 
-export function useUpdateConsultationStatus() {
-  return useDomainAction('consultations', 'updateStatus');
+export function useConsultationAction() {
+  return useDomainAction('consultations', 'applyAction');
+}
+
+export function useDeleteConsultation() {
+  return useDomainAction('consultations', 'remove');
 }
 
 export function useUploadMedia() {
@@ -118,4 +141,33 @@ export function useUploadMediaFile() {
 
 export function useDeleteMedia() {
   return useDomainAction('media', 'remove');
+}
+
+export function useDeleteStaff() {
+  return useDomainAction('staff', 'remove');
+}
+
+export function useUpdateStaffRole() {
+  return useApiMutation({
+    mutationFn: ({ id, role }) => api.staff.updateRole(id, role),
+    invalidateKey: queryKeys.staff.all,
+  });
+}
+
+export function useCreateStaff() {
+  return useApiMutation({
+    mutationFn: api.staff.create,
+    invalidateKey: queryKeys.staff.all,
+  });
+}
+
+export function useCalendarStatus() {
+  return useQuery({ queryKey: queryKeys.calendar.status(), queryFn: api.calendar.getStatus });
+}
+
+export function useDisconnectCalendar() {
+  return useApiMutation({
+    mutationFn: api.calendar.disconnect,
+    invalidateKey: queryKeys.calendar.all,
+  });
 }

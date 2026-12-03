@@ -1,9 +1,25 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, TextField, MenuItem } from '@mui/material';
+import { Button, Card } from '@mui/material';
+import {
+  KasmBox,
+  KasmDropdownInput,
+  KasmIcon,
+  KasmInput,
+  KasmNoDataPresent,
+  KasmStack,
+  KasmTypography,
+} from '../../components/common/package';
 import { initialServices } from '../../data/mockData';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
 import { useConsultationModal } from '../../context/ConsultationModalContext';
+import {
+  PublicBand,
+  PublicPage,
+  marketingCardHoverSx,
+  marketingCardPadding,
+  publicGaps,
+  publicHeaderSx,
+} from '../../components/layout/publicRhythm';
 
 export const Services = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -11,6 +27,7 @@ export const Services = () => {
   const { openConsultation } = useConsultationModal();
 
   const badges = ['All', ...new Set(initialServices.map((service) => service.badge).filter(Boolean))];
+  const badgeOptions = badges.map((b) => ({ label: b, value: b }));
 
   const filteredServices = initialServices.filter((srv) => {
     const matchesSearch =
@@ -26,145 +43,231 @@ export const Services = () => {
   };
 
   return (
-    <div className="pb-20 space-y-16">
-      {/* Header */}
-      <section className="bg-gradient-to-b from-[#f4f2fc] to-[#fbf8ff] py-16 border-b border-[#e3e1eb]">
-        <div className="max-w-5xl mx-auto px-4 sm:px-8 text-center space-y-4">
-          <span className="bg-[#dae2fd] text-[#00288e] text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+    <PublicPage>
+      <PublicBand bleed sx={publicHeaderSx}>
+        <KasmStack spacing={2} sx={{ maxWidth: 800, mx: 'auto', textAlign: 'center' }}>
+          <KasmTypography
+            sx={{
+              alignSelf: 'center',
+              bgcolor: 'secondary.light',
+              color: 'primary.main',
+              fontSize: 12,
+              fontWeight: 800,
+              px: 1.5,
+              py: 0.5,
+              borderRadius: 999,
+              textTransform: 'uppercase',
+              letterSpacing: '0.08em',
+            }}
+          >
             Practice Directory
-          </span>
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-[#131b2e] tracking-tight">
+          </KasmTypography>
+          <KasmTypography
+            component="h1"
+            sx={{ fontSize: { xs: 36, sm: 48 }, fontWeight: 800, lineHeight: 1.15, letterSpacing: '-0.03em' }}
+          >
             Institutional Financial Capabilities
-          </h1>
-          <p className="text-base text-[#444653] leading-relaxed max-w-2xl mx-auto">
-            Comprehensive chartered accountancy, litigation, cross-border remittance, and audit solutions engineered for accuracy and regulatory compliance.
-          </p>
+          </KasmTypography>
+          <KasmTypography sx={{ fontSize: 16, color: 'text.secondary', lineHeight: 1.7, maxWidth: 640, mx: 'auto' }}>
+            Comprehensive chartered accountancy, litigation, cross-border remittance, and audit solutions engineered for
+            accuracy and regulatory compliance.
+          </KasmTypography>
 
-          {/* Search & Filter Bar */}
-          <div className="max-w-2xl mx-auto pt-6 flex flex-col sm:flex-row gap-3">
-            <div className="flex-1">
-              <TextField
+          <KasmStack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={1.5}
+            sx={{ maxWidth: 640, mx: 'auto', width: '100%', pt: 3 }}
+          >
+            <KasmBox sx={{ flex: 1 }}>
+              <KasmInput
                 id="services-search-input"
+                name="services-search"
                 fullWidth
                 size="small"
                 placeholder="Search services (e.g. GST, NRI, FEMA, Audit, 80-IAC)..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                slotProps={{
-                  input: {
-                    startAdornment: (
-                      <span className="material-symbols-outlined icon-inline text-slate-400 mr-2" aria-hidden="true">search</span>
-                    ),
-                  },
-                }}
-                className="bg-white"
+                startAdornment={<KasmIcon name="search" size={18} />}
               />
-            </div>
-            <div className="w-full sm:w-48">
-              <TextField
+            </KasmBox>
+            <KasmBox sx={{ width: { xs: '100%', sm: 192 } }}>
+              <KasmDropdownInput
                 id="services-badge-filter"
-                select
-                fullWidth
+                name="services-badge"
                 size="small"
+                fullWidth
                 value={selectedBadge}
                 onChange={(e) => setSelectedBadge(e.target.value)}
-                className="bg-white"
-              >
-                {badges.map((b) => (
-                  <MenuItem key={b} value={b}>
-                    {b}
-                  </MenuItem>
-                ))}
-              </TextField>
-            </div>
-          </div>
-        </div>
-      </section>
+                options={badgeOptions}
+                placeholder="Filter"
+              />
+            </KasmBox>
+          </KasmStack>
+        </KasmStack>
+      </PublicBand>
 
-      {/* Services Grid */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+      <KasmBox component="section">
+        <KasmBox
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', md: '1fr 1fr', lg: 'repeat(3, 1fr)' },
+            gap: publicGaps.insightGrid,
+          }}
+        >
           {filteredServices.map((service) => (
-            <SurfaceCard
-              as="article"
+            <Card
               key={service.id}
-              className="p-6 sm:p-8 h-full flex flex-col justify-between transition-[border-color,box-shadow] duration-200 hover:border-[#b6b8c9] hover:shadow-[0_6px_16px_rgba(15,23,42,0.06)]"
+              elevation={0}
+              component="article"
+              sx={{
+                ...marketingCardHoverSx,
+                p: marketingCardPadding,
+                height: '100%',
+                display: 'flex',
+                flexDirection: 'column',
+              }}
             >
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <div className="w-12 h-12 rounded-xl bg-[#dae2fd] text-[#00288e] flex items-center justify-center">
-                    <span className="material-symbols-outlined icon-action" aria-hidden="true">{service.iconName}</span>
-                  </div>
-                  {service.badge && (
-                    <span className="text-[11px] font-bold uppercase tracking-wider bg-[#f4f2fc] text-[#565e74] px-2.5 py-1 rounded">
+              <KasmBox sx={{ flex: 1 }}>
+                <KasmBox sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+                  <KasmBox
+                    sx={{
+                      width: 48,
+                      height: 48,
+                      borderRadius: 1.5,
+                      bgcolor: 'secondary.light',
+                      color: 'primary.main',
+                      display: 'grid',
+                      placeItems: 'center',
+                    }}
+                  >
+                    <KasmIcon name={service.iconName} size={22} />
+                  </KasmBox>
+                  {service.badge ? (
+                    <KasmTypography
+                      sx={{
+                        fontSize: 11,
+                        fontWeight: 800,
+                        letterSpacing: '0.06em',
+                        textTransform: 'uppercase',
+                        bgcolor: 'action.hover',
+                        color: 'text.secondary',
+                        px: 1.25,
+                        py: 0.5,
+                        borderRadius: 0.5,
+                      }}
+                    >
                       {service.badge}
-                    </span>
-                  )}
-                </div>
+                    </KasmTypography>
+                  ) : null}
+                </KasmBox>
 
-                <h3 className="text-xl font-bold text-[#131b2e] mb-2">
-                  <Link to={`/services/${service.slug}`}>
-                    {service.title}
-                  </Link>
-                </h3>
-                <p className="text-xs sm:text-sm text-[#444653] leading-relaxed mb-6">
-                  {service.shortDescription}
-                </p>
-
-                <div className="space-y-2 mb-6">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#565e74]">
-                    Core Deliverables
-                  </div>
-                  {service.deliverables.slice(0, 3).map((item, idx) => (
-                    <div key={idx} className="flex items-start gap-2 text-xs text-[#444653]">
-                      <span className="material-symbols-outlined icon-inline text-emerald-600 mt-0.5" aria-hidden="true">check_circle</span>
-                      <span>{item}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
-                <Link
-                  to={`/services/${service.slug}`}
-                  className="text-xs font-bold text-[#00288e] hover:text-[#1e40af] flex items-center gap-1"
+                <KasmTypography
+                  component="h3"
+                  sx={{ fontSize: 20, fontWeight: 800, lineHeight: 1.3, mb: 1 }}
                 >
-                  Deep Dive <span className="material-symbols-outlined icon-inline" aria-hidden="true">arrow_forward</span>
-                </Link>
+                  <KasmBox
+                    component={Link}
+                    to={`/services/${service.slug}`}
+                    sx={{ color: 'inherit', textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
+                  >
+                    {service.title}
+                  </KasmBox>
+                </KasmTypography>
+                <KasmTypography sx={{ fontSize: { xs: 12, sm: 14 }, color: 'text.secondary', lineHeight: 1.7, mb: 3 }}>
+                  {service.shortDescription}
+                </KasmTypography>
+
+                <KasmStack spacing={1} sx={{ mb: 3 }}>
+                  <KasmTypography
+                    sx={{
+                      fontSize: 11,
+                      fontWeight: 800,
+                      letterSpacing: '0.06em',
+                      textTransform: 'uppercase',
+                      color: 'text.secondary',
+                    }}
+                  >
+                    Core Deliverables
+                  </KasmTypography>
+                  {service.deliverables.slice(0, 3).map((item) => (
+                    <KasmStack key={item} direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+                      <KasmBox sx={{ color: 'success.main', mt: '2px' }}>
+                        <KasmIcon name="circle-check" size={14} />
+                      </KasmBox>
+                      <KasmTypography sx={{ fontSize: 12, color: 'text.secondary' }}>{item}</KasmTypography>
+                    </KasmStack>
+                  ))}
+                </KasmStack>
+              </KasmBox>
+
+              <KasmBox
+                sx={{
+                  mt: 'auto',
+                  pt: 2,
+                  borderTop: 1,
+                  borderColor: 'divider',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 1.5,
+                }}
+              >
+                <KasmTypography
+                  component={Link}
+                  to={`/services/${service.slug}`}
+                  sx={{
+                    fontSize: 12,
+                    fontWeight: 800,
+                    color: 'primary.main',
+                    textDecoration: 'none',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 0.5,
+                  }}
+                >
+                  Deep Dive <KasmIcon name="arrow-right" size={14} />
+                </KasmTypography>
                 <Button
                   size="small"
                   variant="outlined"
                   onClick={() => handleBook(service.title)}
-                  className="border-[#00288e] text-[#00288e] text-xs font-semibold px-3 py-1 rounded-lg hover:bg-[#dde1ff]"
+                  sx={{
+                    borderRadius: '4px',
+                    px: 2,
+                    py: 0.75,
+                    height: 'auto',
+                    fontWeight: 700,
+                    fontSize: 12,
+                    whiteSpace: 'nowrap',
+                  }}
                 >
                   Book Advisory
                 </Button>
-              </div>
-            </SurfaceCard>
+              </KasmBox>
+            </Card>
           ))}
-        </div>
+        </KasmBox>
 
         {filteredServices.length === 0 && (
-          <div className="text-center py-16 space-y-3 bg-white rounded-2xl border border-dashed border-slate-300">
-            <span className="material-symbols-outlined text-4xl text-slate-400">search_off</span>
-            <h3 className="text-lg font-bold text-[#131b2e]">No matching services found</h3>
-            <p className="text-xs text-[#565e74]">
-              Try searching with another keyword like "Tax", "GST", "Audit", or "FEMA".
-            </p>
+          <KasmNoDataPresent
+            title="No matching services found"
+            message='Try searching with another keyword like "Tax", "GST", "Audit", or "FEMA".'
+            variant="iconWithText"
+            height="auto"
+          >
             <Button
               variant="text"
               onClick={() => {
                 setSearchQuery('');
                 setSelectedBadge('All');
               }}
-              className="text-[#00288e] font-bold text-xs"
+              sx={{ borderRadius: '4px', fontWeight: 700 }}
             >
               Reset Filters
             </Button>
-          </div>
+          </KasmNoDataPresent>
         )}
-      </section>
-
-    </div>
+      </KasmBox>
+    </PublicPage>
   );
 };

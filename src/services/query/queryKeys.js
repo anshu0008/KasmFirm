@@ -26,5 +26,10 @@ export const queryKeys = {
   staff: {
     all: ['staff'],
     list: () => [...queryKeys.staff.all, 'list'],
+    assignees: () => [...queryKeys.staff.all, 'assignees'],
+  },
+  calendar: {
+    all: ['calendar'],
+    status: () => [...queryKeys.calendar.all, 'status'],
   },
 };

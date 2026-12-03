@@ -1,48 +1,133 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { SurfaceCard } from '../ui/SurfaceCard';
+import { Box, Card, Typography } from '@mui/material';
+import { KasmIcon } from '../common/package/components/KasmIcon';
+import { marketingCardPadding, marketingCardSx } from '../layout/publicRhythm';
+import { resolveAuthor } from '../../utils/resolveAuthor';
 
 export const DailyTakeCard = ({ insight }) => {
+  const author = resolveAuthor(insight?.author);
+
   return (
-    <SurfaceCard
-      variant="interactive"
-      className="p-6 transition-all duration-200 flex flex-col justify-between group"
+    <Card
+      elevation={0}
+      component="article"
+      sx={{
+        ...marketingCardSx,
+        p: marketingCardPadding,
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        height: '100%',
+        '&:hover': {
+          borderColor: (theme) =>
+            theme.palette.mode === 'dark' ? 'rgba(142, 162, 232, 0.45)' : 'rgba(0, 40, 142, 0.30)',
+        },
+      }}
     >
-      <div>
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <span className="text-[10px] font-extrabold uppercase tracking-wider bg-[#dae2fd] text-[#00288e] px-2 py-0.5 rounded">
+      <Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1.5 }}>
+          <Typography
+            sx={{
+              fontSize: 10,
+              fontWeight: 800,
+              letterSpacing: '0.06em',
+              textTransform: 'uppercase',
+              bgcolor: 'secondary.light',
+              color: 'primary.main',
+              px: 1,
+              py: 0.25,
+              borderRadius: 1,
+            }}
+          >
             {insight.category}
-          </span>
-          <span className="text-[11px] text-[#757785] font-medium">
-            {new Date(insight.publishAt).toLocaleDateString('en-US', {
-              month: 'short',
-              day: 'numeric',
-            })}
-          </span>
-        </div>
+          </Typography>
+          <Typography sx={{ fontSize: 11, color: 'text.disabled', fontWeight: 500 }}>
+            {new Date(insight.publishAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+          </Typography>
+        </Box>
 
-        <h4 className="font-bold text-sm sm:text-base text-[#131b2e] group-hover:text-[#00288e] transition-colors line-clamp-2 mb-2">
-          <Link to={`/insights/${insight.slug}`}>
-            {insight.title}
-          </Link>
-        </h4>
-
-        <p className="text-xs text-[#444653] line-clamp-3 leading-relaxed mb-4">
-          {insight.summary}
-        </p>
-      </div>
-
-      <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-        <span className="text-[11px] text-[#565e74] italic">
-          By {insight.author.name}
-        </span>
-        <Link
-          to={`/insights/${insight.slug}`}
-          className="text-[#00288e] font-bold text-xs flex items-center gap-1 hover:underline"
+        <Typography
+          component="h4"
+          sx={{
+            fontWeight: 800,
+            fontSize: { xs: 14, sm: 16 },
+            mb: 1,
+            display: '-webkit-box',
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: 'vertical',
+            overflow: 'hidden',
+          }}
         >
-          Analysis <span className="material-symbols-outlined text-xs">arrow_forward</span>
-        </Link>
-      </div>
-    </SurfaceCard>
+          <Box
+            component={Link}
+            to={`/insights/${insight.slug}`}
+            sx={{ color: 'inherit', textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
+          >
+            {insight.title}
+          </Box>
+        </Typography>
+
+        <Typography
+          sx={{
+            fontSize: 12,
+            color: 'text.secondary',
+            lineHeight: 1.6,
+            mb: 2,
+            display: '-webkit-box',
+            WebkitLineClamp: 3,
+            WebkitBoxOrient: 'vertical',
+            overflow: 'hidden',
+          }}
+        >
+          {insight.summary}
+        </Typography>
+      </Box>
+
+      <Box
+        sx={{
+          mt: 'auto',
+          pt: 1.5,
+          borderTop: 1,
+          borderColor: 'divider',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 1,
+          minWidth: 0,
+        }}
+      >
+        <Typography
+          sx={{
+            fontSize: 11,
+            color: 'text.secondary',
+            fontStyle: 'italic',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            minWidth: 0,
+          }}
+        >
+          By {author.name}
+        </Typography>
+        <Typography
+          component={Link}
+          to={`/insights/${insight.slug}`}
+          sx={{
+            color: 'primary.main',
+            fontWeight: 800,
+            fontSize: 12,
+            textDecoration: 'none',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 0.5,
+            flexShrink: 0,
+          }}
+        >
+          Analysis
+          <KasmIcon name="arrow-right" size={14} />
+        </Typography>
+      </Box>
+    </Card>
   );
 };

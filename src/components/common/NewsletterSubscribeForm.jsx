@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { CircularProgress } from '@mui/material';
+import { Button, InputBase } from '@mui/material';
+import { KasmAlert, KasmBox, KasmButton, KasmIcon, KasmInput, KasmStack, KasmTypography } from './package';
 import { api } from '../../services/api';
 import { validateEmailFormat, verifyClientEmailAsync } from '../../utils/emailValidator';
+import { marketingCardSx } from '../layout/publicRhythm';
 
 export const NewsletterSubscribeForm = ({
   variant = 'card',
   source = 'General Form',
-  className = '',
 }) => {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
@@ -41,139 +42,224 @@ export const NewsletterSubscribeForm = ({
     }
   };
 
+  const handleEmailChange = (e) => {
+    setEmail(e.target.value);
+    if (feedback) setFeedback(null);
+  };
+
   if (variant === 'hero') {
     return (
-      <div className={`w-full max-w-md ${className}`}>
-        <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-2 bg-white/95 p-1.5 rounded-xl shadow-lg border border-slate-200 backdrop-blur-sm">
-          <input
+      <KasmBox sx={{ width: '100%', maxWidth: 460 }}>
+        <KasmBox
+          component="form"
+          onSubmit={handleSubscribe}
+          sx={{
+            display: 'flex',
+            flexDirection: { xs: 'column', sm: 'row' },
+            gap: 1,
+            alignItems: { xs: 'stretch', sm: 'center' },
+            bgcolor: (theme) =>
+              theme.palette.mode === 'dark' ? 'rgba(26, 35, 54, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+            p: 0.75,
+            borderRadius: 1.5,
+            border: '1px solid',
+            borderColor: 'divider',
+            boxShadow: (theme) =>
+              theme.palette.mode === 'dark'
+                ? '0px 8px 24px rgba(0, 0, 0, 0.35)'
+                : '0px 8px 24px rgba(15, 23, 42, 0.08)',
+            backdropFilter: 'blur(8px)',
+          }}
+        >
+          <InputBase
             id="hero-newsletter-input"
+            name="hero-newsletter-email"
             type="email"
             value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (feedback) setFeedback(null);
-            }}
+            onChange={handleEmailChange}
             placeholder="Enter corporate email for weekly brief..."
-            className="flex-1 px-4 py-2.5 text-sm text-[#1a1b22] bg-transparent outline-none placeholder:text-slate-400"
+            fullWidth
             required
+            inputProps={{ 'aria-label': 'Corporate email for weekly brief' }}
+            sx={{
+              flex: 1,
+              minWidth: 0,
+              px: 1.5,
+              py: 0.75,
+              fontSize: 14,
+              color: 'text.primary',
+              '& input::placeholder': {
+                color: 'text.secondary',
+                opacity: 0.85,
+              },
+            }}
           />
-          <button
+          <Button
             id="hero-newsletter-submit-button"
             type="submit"
+            variant="contained"
             disabled={loading}
-            className="bg-[#00288e] hover:bg-[#1e40af] text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap shadow-sm disabled:opacity-75"
+            endIcon={!loading ? <KasmIcon name="arrow-right" size={16} /> : undefined}
+            sx={{
+              borderRadius: '4px',
+              px: 2.5,
+              py: 1,
+              height: 'auto',
+              fontWeight: 700,
+              fontSize: 13,
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+            }}
           >
-            {loading ? (
-              <div className="flex items-center gap-1.5">
-                <CircularProgress size={16} color="inherit" />
-                <span className="text-xs">Verifying...</span>
-              </div>
-            ) : (
-              <>
-                <span>Subscribe</span>
-                <span className="material-symbols-outlined text-base">arrow_forward</span>
-              </>
-            )}
-          </button>
-        </form>
+            {loading ? 'Verifying...' : 'Subscribe'}
+          </Button>
+        </KasmBox>
         {feedback && (
-          <p className={`text-xs mt-2 font-medium ${feedback.type === 'success' ? 'text-emerald-700 bg-emerald-50 p-2 rounded' : 'text-rose-600 bg-rose-50 p-2 rounded'}`}>
+          <KasmTypography
+            sx={{
+              fontSize: 12,
+              mt: 1,
+              fontWeight: 600,
+              p: 1,
+              borderRadius: 1,
+              color: feedback.type === 'success' ? 'success.dark' : 'error.dark',
+              bgcolor: feedback.type === 'success' ? 'success.light' : 'error.light',
+            }}
+          >
             {feedback.message}
-          </p>
+          </KasmTypography>
         )}
-      </div>
+      </KasmBox>
     );
   }
 
   if (variant === 'inline') {
     return (
-      <div className={className}>
-        <form onSubmit={handleSubscribe} className="flex gap-2">
-          <input
+      <KasmBox>
+        <KasmBox
+          component="form"
+          onSubmit={handleSubscribe}
+          sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}
+        >
+          <KasmInput
             id="inline-newsletter-input"
+            name="inline-newsletter-email"
             type="email"
             value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (feedback) setFeedback(null);
-            }}
+            onChange={handleEmailChange}
             placeholder="Enter your email"
-            className="flex-1 bg-white border border-[#c4c5d5] px-3.5 py-2 rounded-lg text-sm text-[#1a1b22] placeholder:text-slate-400 focus:outline-none focus:border-[#00288e]"
+            fullWidth
+            size="small"
             required
+            ariaLabel="Email address"
           />
-          <button
+          <KasmButton
             id="inline-newsletter-submit-button"
             type="submit"
+            variant="contained"
+            size="small"
+            loading={loading}
             disabled={loading}
-            className="bg-[#00288e] hover:bg-[#1e40af] text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center justify-center min-w-[70px]"
+            minWidth={70}
           >
-            {loading ? <CircularProgress size={16} color="inherit" /> : 'Join'}
-          </button>
-        </form>
+            Join
+          </KasmButton>
+        </KasmBox>
         {feedback && (
-          <p className={`text-xs mt-2 ${feedback.type === 'success' ? 'text-emerald-600' : 'text-rose-600'}`}>
+          <KasmTypography
+            sx={{
+              fontSize: 12,
+              mt: 1,
+              color: feedback.type === 'success' ? 'success.main' : 'error.main',
+            }}
+          >
             {feedback.message}
-          </p>
+          </KasmTypography>
         )}
-      </div>
+      </KasmBox>
     );
   }
 
   return (
-    <div className={`bg-gradient-to-br from-[#f4f2fc] to-[#e8eafc] p-6 sm:p-8 rounded-2xl border border-[#c4c5d5]/50 ${className}`}>
-      <div className="flex items-center gap-3 mb-3">
-        <div className="w-10 h-10 rounded-xl bg-[#dae2fd] text-[#00288e] flex items-center justify-center">
-          <span className="material-symbols-outlined">mark_email_read</span>
-        </div>
-        <div>
-          <h4 className="font-bold text-lg text-[#131b2e]">The Weekly Ledger Brief</h4>
-          <p className="text-xs text-[#565e74]">Curated by Senior Chartered Accountants</p>
-        </div>
-      </div>
-      <p className="text-sm text-[#444653] mb-5 leading-relaxed">
-        Receive concise statutory analyses, GST rulings, CBDT circulars, and strategic finance frameworks delivered every Thursday morning.
-      </p>
+    <KasmBox
+      sx={{
+        ...marketingCardSx,
+        p: { xs: 3, sm: 4 },
+        background: (theme) =>
+          theme.palette.mode === 'dark'
+            ? 'linear-gradient(135deg, #1a2336 0%, #151c2e 100%)'
+            : 'linear-gradient(135deg, #eef2f7 0%, #dae2fd 100%)',
+      }}
+    >
+      <KasmStack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 1.5 }}>
+        <KasmBox
+          sx={{
+            width: 40,
+            height: 40,
+            borderRadius: 1.5,
+            bgcolor: 'secondary.light',
+            color: 'primary.main',
+            display: 'grid',
+            placeItems: 'center',
+          }}
+        >
+          <KasmIcon name="mail-check" size={20} />
+        </KasmBox>
+        <KasmBox>
+          <KasmTypography sx={{ fontWeight: 800, fontSize: 18 }}>The Weekly Ledger Brief</KasmTypography>
+          <KasmTypography sx={{ fontSize: 12, color: 'text.secondary' }}>
+            Curated by Senior Chartered Accountants
+          </KasmTypography>
+        </KasmBox>
+      </KasmStack>
 
-      <form onSubmit={handleSubscribe} className="space-y-3">
-        <div className="flex flex-col sm:flex-row gap-2">
-          <input
+      <KasmTypography sx={{ fontSize: 14, color: 'text.secondary', mb: 2.5, lineHeight: 1.7 }}>
+        Receive concise statutory analyses, GST rulings, CBDT circulars, and strategic finance frameworks delivered
+        every Thursday morning.
+      </KasmTypography>
+
+      <KasmBox component="form" onSubmit={handleSubscribe}>
+        <KasmStack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1}
+          sx={{ alignItems: { xs: 'stretch', sm: 'flex-start' }, mb: 1 }}
+        >
+          <KasmInput
             id="card-newsletter-input"
+            name="card-newsletter-email"
             type="email"
             value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (feedback) setFeedback(null);
-            }}
+            onChange={handleEmailChange}
             placeholder="Enter your corporate email address"
-            className="flex-1 bg-white border border-[#c4c5d5] px-4 py-2.5 rounded-lg text-sm text-[#1a1b22] placeholder:text-slate-400 focus:outline-none focus:border-[#00288e] shadow-sm"
+            fullWidth
+            size="small"
             required
+            ariaLabel="Corporate email address"
           />
-          <button
+          <KasmButton
             id="card-newsletter-submit-button"
             type="submit"
+            variant="contained"
+            size="small"
+            loading={loading}
             disabled={loading}
-            className="bg-[#00288e] hover:bg-[#1e40af] text-white px-6 py-2.5 rounded-lg text-sm font-semibold transition-all shadow flex items-center justify-center gap-2 min-w-[140px]"
+            minWidth={140}
           >
-            {loading ? (
-              <div className="flex items-center gap-2">
-                <CircularProgress size={16} color="inherit" />
-                <span>Verifying...</span>
-              </div>
-            ) : (
-              'Subscribe Now'
-            )}
-          </button>
-        </div>
-        <p className="text-[11px] text-[#757785]">
+            {loading ? 'Verifying...' : 'Subscribe Now'}
+          </KasmButton>
+        </KasmStack>
+        <KasmTypography sx={{ fontSize: 11, color: 'text.disabled' }}>
           Zero spam. Unsubscribe anytime with a single click.
-        </p>
-      </form>
+        </KasmTypography>
+      </KasmBox>
 
       {feedback && (
-        <div className={`mt-3 p-3 rounded-lg text-xs font-medium ${feedback.type === 'success' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'}`}>
-          {feedback.message}
-        </div>
+        <KasmBox sx={{ mt: 1.5 }}>
+          <KasmAlert severity={feedback.type === 'success' ? 'success' : 'error'}>
+            {feedback.message}
+          </KasmAlert>
+        </KasmBox>
       )}
-    </div>
+    </KasmBox>
   );
 };

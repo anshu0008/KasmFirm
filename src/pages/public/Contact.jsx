@@ -1,22 +1,55 @@
 import React, { useState } from 'react';
-import { TextField, Button, Alert, CircularProgress } from '@mui/material';
+import { Button, Card } from '@mui/material';
+import {
+  KasmAlert,
+  KasmBox,
+  KasmDropdownInput,
+  KasmIcon,
+  KasmInput,
+  KasmStack,
+  KasmTypography,
+} from '../../components/common/package';
 import { api } from '../../services/api';
 import { offices } from '../../data/mockData';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
 import { validateEmailFormat, verifyClientEmailAsync } from '../../utils/emailValidator';
 import confetti from 'canvas-confetti';
+import {
+  PublicBand,
+  PublicPage,
+  marketingCardHoverSx,
+  marketingCardPadding,
+  marketingCardSx,
+  publicGaps,
+  publicHeaderSx,
+} from '../../components/layout/publicRhythm';
+
+const SUBJECT_OPTIONS = [
+  { label: 'General Advisory Inquiry', value: 'General Advisory Inquiry' },
+  { label: 'Direct Tax Advisory', value: 'Direct Tax Advisory' },
+  { label: 'GST & Indirect Tax', value: 'GST & Indirect Tax' },
+  { label: 'Statutory Audit & Assurance', value: 'Statutory Audit & Assurance' },
+  { label: 'FEMA / Cross-border', value: 'FEMA / Cross-border' },
+  { label: 'Corporate Finance', value: 'Corporate Finance' },
+  { label: 'Other', value: 'Other' },
+];
 
 const Field = ({ id, label, required, children }) => (
-  <div className="space-y-1.5 min-w-0">
-    <label htmlFor={id} className="block text-xs font-semibold text-[#131b2e]">
+  <KasmStack spacing={0.75} sx={{ minWidth: 0 }}>
+    <KasmTypography
+      component="label"
+      htmlFor={id}
+      sx={{ display: 'block', fontSize: 12, fontWeight: 700 }}
+    >
       {label}
-      {required && <span className="text-rose-600 ml-0.5" aria-hidden="true">*</span>}
-    </label>
+      {required ? (
+        <KasmBox component="span" sx={{ color: 'error.main', ml: 0.25 }} aria-hidden="true">
+          *
+        </KasmBox>
+      ) : null}
+    </KasmTypography>
     {children}
-  </div>
+  </KasmStack>
 );
-
-const helperClass = '!mx-0 !mt-1 text-[11px] font-medium';
 
 export const Contact = () => {
   const [formData, setFormData] = useState({
@@ -40,7 +73,7 @@ export const Contact = () => {
   });
 
   const [loading, setLoading] = useState(false);
-  const [loadingStage, setLoadingStage] = useState(''); // 'verifying' | 'sending' | ''
+  const [loadingStage, setLoadingStage] = useState('');
   const [success, setSuccess] = useState(false);
   const [resultMessage, setResultMessage] = useState('');
   const [error, setError] = useState(null);
@@ -122,8 +155,7 @@ export const Contact = () => {
 
       setLoadingStage('sending');
 
-      // 3. Record inquiry in consultations database
-      await api.consultations.submit({
+      const ticket = await api.consultations.submit({
         fullName: formData.name,
         email: verification.cleanEmail,
         phone: formData.phone || 'Not provided',
@@ -132,16 +164,10 @@ export const Contact = () => {
         message: formData.message,
       });
 
-      // 4. Dispatch EmailJS notification to firm
-      const res = await api.notifications.sendContactInquiry({
-        name: formData.name,
-        email: verification.cleanEmail,
-        phone: formData.phone,
-        subject: formData.subject,
-        message: formData.message,
-      });
-
-      setResultMessage(res.message);
+      setResultMessage(
+        ticket?.notice?.message
+        || 'Your inquiry has been submitted. We will review your message and reply promptly.',
+      );
       setSuccess(true);
       try {
         confetti({ particleCount: 50, spread: 60 });
@@ -156,87 +182,185 @@ export const Contact = () => {
   };
 
   const emailInvalid = emailStatus.checked && !emailStatus.isValid;
+  const emailHelperText =
+    fieldErrors.email
+    || (emailInvalid ? emailStatus.error : undefined)
+    || (emailStatus.checked && emailStatus.isValid ? 'Valid email format' : undefined);
 
   return (
-    <div className="pb-20 space-y-16">
-      {/* Header */}
-      <section className="bg-gradient-to-b from-[#f4f2fc] to-[#fbf8ff] py-16 border-b border-[#e3e1eb]">
-        <div className="max-w-5xl mx-auto px-4 sm:px-8 text-center space-y-4">
-          <span className="bg-[#dae2fd] text-[#00288e] text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+    <PublicPage>
+      <PublicBand bleed sx={publicHeaderSx}>
+        <KasmStack spacing={2} sx={{ maxWidth: 800, mx: 'auto', textAlign: 'center' }}>
+          <KasmTypography
+            sx={{
+              alignSelf: 'center',
+              bgcolor: 'secondary.light',
+              color: 'primary.main',
+              fontSize: 12,
+              fontWeight: 800,
+              px: 1.5,
+              py: 0.5,
+              borderRadius: 999,
+              textTransform: 'uppercase',
+              letterSpacing: '0.08em',
+            }}
+          >
             Connect With Us
-          </span>
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-[#131b2e] tracking-tight">
+          </KasmTypography>
+          <KasmTypography
+            component="h1"
+            sx={{ fontSize: { xs: 36, sm: 48 }, fontWeight: 800, lineHeight: 1.15, letterSpacing: '-0.03em' }}
+          >
             Consult Our Senior Partners
-          </h1>
-          <p className="text-base text-[#444653] leading-relaxed max-w-2xl mx-auto">
-            Schedule a confidential meeting at our Mumbai, Navi Mumbai, or Thane offices or connect via secure teleconference.
-          </p>
-        </div>
-      </section>
+          </KasmTypography>
+          <KasmTypography sx={{ fontSize: 16, color: 'text.secondary', lineHeight: 1.7, maxWidth: 640, mx: 'auto' }}>
+            Schedule a confidential meeting at our Civil Lines, Shankar Nagar, or VIP Road offices in Raipur or
+            connect via secure teleconference.
+          </KasmTypography>
+        </KasmStack>
+      </PublicBand>
 
-      {/* Main Grid: Form + Office Locations */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-          {/* Left Col: Contact Form */}
-          <SurfaceCard as="section" className="lg:col-span-7 p-6 sm:p-8 lg:p-10">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-[#dae2fd] text-[#00288e] flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined" aria-hidden="true">forum</span>
-              </div>
-              <div className="min-w-0">
-                <h2 className="text-2xl font-bold text-[#131b2e] tracking-tight">Send a Direct Inquiry</h2>
-                <p className="text-sm text-[#565e74] mt-1 leading-relaxed">
-                  A partner reviews every message within one business day.
-                </p>
-              </div>
-            </div>
+      <KasmBox
+        component="section"
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', lg: '7fr 5fr' },
+          gap: publicGaps.twoCol,
+        }}
+      >
+        <Card
+          elevation={0}
+          component="section"
+          sx={{ ...marketingCardSx, p: marketingCardPadding }}
+        >
+          <KasmStack direction="row" spacing={2} sx={{ alignItems: 'flex-start' }}>
+            <KasmBox
+              sx={{
+                width: 48,
+                height: 48,
+                borderRadius: 2,
+                bgcolor: 'secondary.light',
+                color: 'primary.main',
+                display: 'grid',
+                placeItems: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <KasmIcon name="messages-square" size={22} />
+            </KasmBox>
+            <KasmBox sx={{ minWidth: 0 }}>
+              <KasmTypography component="h2" sx={{ fontSize: 24, fontWeight: 800, lineHeight: 1.25, letterSpacing: '-0.02em' }}>
+                Send a Direct Inquiry
+              </KasmTypography>
+              <KasmTypography sx={{ fontSize: 14, color: 'text.secondary', mt: 0.5, lineHeight: 1.7 }}>
+                A partner reviews every message within one business day.
+              </KasmTypography>
+            </KasmBox>
+          </KasmStack>
 
-            <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {[
-                ['schedule', '24-hour review'],
-                ['lock', 'Kept confidential'],
-                ['support_agent', 'Partner-led reply'],
-              ].map(([icon, label]) => (
-                <div key={label} className="flex items-center gap-2 rounded-xl bg-[#f4f2fc] border border-[#e3e1eb] px-3 py-2.5">
-                  <span className="material-symbols-outlined text-[#00288e] text-lg" aria-hidden="true">{icon}</span>
-                  <span className="text-xs font-semibold text-[#131b2e]">{label}</span>
-                </div>
-              ))}
-            </div>
+          <KasmBox
+            sx={{
+              mt: 3,
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
+              gap: 1.5,
+            }}
+          >
+            {[
+              ['clock', '24-hour review'],
+              ['lock', 'Kept confidential'],
+              ['users', 'Partner-led reply'],
+            ].map(([icon, label]) => (
+              <KasmStack
+                key={label}
+                direction="row"
+                spacing={1}
+                sx={{
+                  alignItems: 'center',
+                  borderRadius: 1.5,
+                  bgcolor: 'action.hover',
+                  border: 1,
+                  borderColor: 'divider',
+                  px: 1.5,
+                  py: 1.25,
+                }}
+              >
+                <KasmBox sx={{ color: 'primary.main' }}>
+                  <KasmIcon name={icon} size={18} />
+                </KasmBox>
+                <KasmTypography sx={{ fontSize: 12, fontWeight: 700 }}>{label}</KasmTypography>
+              </KasmStack>
+            ))}
+          </KasmBox>
 
-            {error && <Alert severity="error" className="!mt-6">{error}</Alert>}
+          {error && (
+            <KasmBox sx={{ mt: 3 }}>
+              <KasmAlert severity="error">{error}</KasmAlert>
+            </KasmBox>
+          )}
 
-            {success ? (
-              <div className="mt-6 p-8 bg-emerald-50 border border-emerald-200 rounded-2xl text-center space-y-4">
-                <span className="material-symbols-outlined text-4xl text-emerald-600">mark_email_read</span>
-                <h3 className="text-xl font-bold text-emerald-900">Message Delivered Successfully</h3>
-                <p className="text-xs text-emerald-700 max-w-md mx-auto leading-relaxed">
-                  {resultMessage || 'Thank you for reaching out. A Chartered Accountant from our advisory desk will review your message and contact you promptly.'}
-                </p>
-
-                <div className="pt-2">
-                  <Button
-                    variant="outlined"
-                    size="small"
-                    onClick={() => {
-                      setSuccess(false);
-                      setFormData({ name: '', email: '', phone: '', company: '', subject: 'General Advisory Inquiry', message: '' });
-                      setEmailStatus({ checked: false, isValid: false, error: null });
-                      setFieldErrors({ name: '', email: '', message: '' });
-                    }}
-                    className="border-emerald-700 text-emerald-800 text-xs font-bold"
-                  >
-                    Send Another Inquiry
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-3.5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3.5 items-start">
+          {success ? (
+            <KasmStack
+              spacing={2}
+              sx={{
+                mt: 3,
+                p: 4,
+                bgcolor: 'success.light',
+                border: 1,
+                borderColor: 'success.main',
+                borderRadius: 2,
+                textAlign: 'center',
+                alignItems: 'center',
+              }}
+            >
+              <KasmBox sx={{ color: 'success.dark' }}>
+                <KasmIcon name="mail-check" size={40} />
+              </KasmBox>
+              <KasmTypography component="h3" sx={{ fontSize: 20, fontWeight: 800, lineHeight: 1.3, color: 'success.dark' }}>
+                Message Delivered Successfully
+              </KasmTypography>
+              <KasmTypography sx={{ fontSize: 12, color: 'success.dark', maxWidth: 420, lineHeight: 1.7 }}>
+                {resultMessage ||
+                  'Thank you for reaching out. A Chartered Accountant from our advisory desk will review your message and contact you promptly.'}
+              </KasmTypography>
+              <KasmBox sx={{ pt: 1 }}>
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={() => {
+                    setSuccess(false);
+                    setFormData({
+                      name: '',
+                      email: '',
+                      phone: '',
+                      company: '',
+                      subject: 'General Advisory Inquiry',
+                      message: '',
+                    });
+                    setEmailStatus({ checked: false, isValid: false, error: null });
+                    setFieldErrors({ name: '', email: '', message: '' });
+                  }}
+                  sx={{ borderRadius: '4px', px: 2.5, py: 1, height: 'auto', fontWeight: 700 }}
+                >
+                  Send Another Inquiry
+                </Button>
+              </KasmBox>
+            </KasmStack>
+          ) : (
+            <KasmBox component="form" onSubmit={handleSubmit} noValidate sx={{ mt: 3 }}>
+              <KasmStack spacing={1.75}>
+                <KasmBox
+                  sx={{
+                    display: 'grid',
+                    gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+                    gap: 1.75,
+                    alignItems: 'start',
+                  }}
+                >
                   <Field id="contact-name" label="Your name" required>
-                    <TextField
+                    <KasmInput
                       id="contact-name"
-                      className="no-label"
+                      name="name"
                       fullWidth
                       size="small"
                       autoComplete="name"
@@ -254,16 +378,13 @@ export const Contact = () => {
                       }}
                       error={Boolean(fieldErrors.name)}
                       helperText={fieldErrors.name || undefined}
-                      slotProps={{
-                        formHelperText: { className: helperClass },
-                      }}
                       required
                     />
                   </Field>
                   <Field id="contact-email" label="Official email" required>
-                    <TextField
+                    <KasmInput
                       id="contact-email"
-                      className="no-label"
+                      name="email"
                       type="email"
                       fullWidth
                       size="small"
@@ -273,35 +394,21 @@ export const Contact = () => {
                       onChange={handleEmailChange}
                       onBlur={handleEmailBlur}
                       error={emailInvalid || Boolean(fieldErrors.email)}
-                      helperText={
-                        fieldErrors.email
-                        || (emailInvalid ? emailStatus.error : undefined)
-                        || (emailStatus.checked && emailStatus.isValid ? 'Valid email format' : undefined)
+                      helperText={emailHelperText}
+                      endAdornment={
+                        emailStatus.checked && formData.email ? (
+                          <KasmBox sx={{ color: emailStatus.isValid ? 'success.main' : 'error.main' }}>
+                            <KasmIcon name={emailStatus.isValid ? 'circle-check' : 'circle-x'} size={18} />
+                          </KasmBox>
+                        ) : undefined
                       }
-                      slotProps={{
-                        formHelperText: {
-                          className: `${helperClass} ${
-                            emailStatus.checked && emailStatus.isValid && !fieldErrors.email ? '!text-emerald-700' : ''
-                          }`,
-                        },
-                        input: {
-                          endAdornment: emailStatus.checked && formData.email && (
-                            <span
-                              className={`material-symbols-outlined icon-inline ${emailStatus.isValid ? 'text-emerald-600' : 'text-rose-700'}`}
-                              aria-hidden="true"
-                            >
-                              {emailStatus.isValid ? 'check_circle' : 'cancel'}
-                            </span>
-                          ),
-                        },
-                      }}
                       required
                     />
                   </Field>
                   <Field id="contact-phone" label="Phone number">
-                    <TextField
+                    <KasmInput
                       id="contact-phone"
-                      className="no-label"
+                      name="phone"
                       type="tel"
                       fullWidth
                       size="small"
@@ -312,9 +419,9 @@ export const Contact = () => {
                     />
                   </Field>
                   <Field id="contact-company" label="Company">
-                    <TextField
+                    <KasmInput
                       id="contact-company"
-                      className="no-label"
+                      name="company"
                       fullWidth
                       size="small"
                       autoComplete="organization"
@@ -323,23 +430,25 @@ export const Contact = () => {
                       onChange={(e) => setFormData((current) => ({ ...current, company: e.target.value }))}
                     />
                   </Field>
-                </div>
+                </KasmBox>
 
                 <Field id="contact-subject" label="Subject">
-                  <TextField
+                  <KasmDropdownInput
                     id="contact-subject"
-                    className="no-label"
+                    name="subject"
                     fullWidth
                     size="small"
+                    options={SUBJECT_OPTIONS}
                     value={formData.subject}
+                    placeholder="Select an inquiry topic"
                     onChange={(e) => setFormData((current) => ({ ...current, subject: e.target.value }))}
                   />
                 </Field>
 
                 <Field id="contact-message" label="How can we help?" required>
-                  <TextField
+                  <KasmInput
                     id="contact-message"
-                    className="no-label"
+                    name="message"
                     multiline
                     minRows={4}
                     fullWidth
@@ -358,74 +467,138 @@ export const Contact = () => {
                     }}
                     error={Boolean(fieldErrors.message)}
                     helperText={fieldErrors.message || undefined}
-                    slotProps={{
-                      formHelperText: { className: helperClass },
-                    }}
                     required
                   />
                 </Field>
 
-                <div className="pt-1 flex sm:justify-end">
+                <KasmBox
+                  sx={{
+                    pt: 0.5,
+                    display: 'flex',
+                    justifyContent: { xs: 'stretch', sm: 'flex-end' },
+                    width: { xs: '100%', sm: 'auto' },
+                    ml: { sm: 'auto' },
+                  }}
+                >
                   <Button
                     id="contact-submit-btn"
                     type="submit"
                     variant="contained"
                     disabled={loading}
-                    className="w-full sm:w-auto bg-[#00288e] hover:bg-[#1e40af] text-white px-6 py-3 rounded-lg font-bold shadow"
-                    startIcon={loading
-                      ? <CircularProgress size={16} color="inherit" />
-                      : <span className="material-symbols-outlined text-lg">send</span>}
+                    fullWidth
+                    startIcon={!loading ? <KasmIcon name="send" size={18} /> : undefined}
+                    sx={{
+                      borderRadius: '4px',
+                      px: 3,
+                      py: 1.25,
+                      height: 'auto',
+                      fontWeight: 700,
+                      fontSize: 14,
+                      whiteSpace: 'nowrap',
+                      boxShadow: '0px 6px 16px rgba(0, 40, 142, 0.20)',
+                    }}
                   >
                     {loading
                       ? (loadingStage === 'verifying' ? 'Verifying email…' : 'Sending inquiry…')
                       : 'Submit inquiry'}
                   </Button>
-                </div>
-              </form>
-            )}
-          </SurfaceCard>
+                </KasmBox>
+              </KasmStack>
+            </KasmBox>
+          )}
+        </Card>
 
-          {/* Right Col: Office Locations Details */}
-          <div className="lg:col-span-5 space-y-6">
-            <h3 className="text-xl font-bold text-[#131b2e] flex items-center gap-2">
-              <span className="material-symbols-outlined text-[#00288e]">location_on</span>
-              Mumbai Office Locations
-            </h3>
+        <KasmStack spacing={3}>
+          <KasmStack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <KasmBox sx={{ color: 'primary.main' }}>
+              <KasmIcon name="map-pin" size={20} />
+            </KasmBox>
+            <KasmTypography component="h3" sx={{lineHeight: 1.3,  fontSize: 20, fontWeight: 800 }}>
+              Raipur Office Locations
+            </KasmTypography>
+          </KasmStack>
 
-            <div className="space-y-4">
-              {offices.map((off) => (
-                <SurfaceCard
-                  as="article"
-                  key={off.id}
-                  className="p-6 space-y-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-[#dae2fd] text-[#00288e] flex items-center justify-center">
-                      <span className="material-symbols-outlined text-lg">{off.icon}</span>
-                    </div>
-                    <div className="font-bold text-sm text-[#131b2e]">{off.city}</div>
-                  </div>
+          <KasmStack spacing={2}>
+            {offices.map((off) => (
+              <Card
+                key={off.id}
+                elevation={0}
+                component="article"
+                sx={{ ...marketingCardHoverSx, p: marketingCardPadding }}
+              >
+                <KasmStack spacing={1.5}>
+                  <KasmStack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+                    <KasmBox
+                      sx={{
+                        width: 32,
+                        height: 32,
+                        borderRadius: 1,
+                        bgcolor: 'secondary.light',
+                        color: 'primary.main',
+                        display: 'grid',
+                        placeItems: 'center',
+                      }}
+                    >
+                      <KasmIcon name={off.icon} size={18} />
+                    </KasmBox>
+                    <KasmTypography sx={{ fontWeight: 800, fontSize: 14 }}>{off.city}</KasmTypography>
+                  </KasmStack>
 
-                  <p className="text-xs text-[#444653] leading-relaxed">
+                  <KasmTypography sx={{ fontSize: 12, color: 'text.secondary', lineHeight: 1.7 }}>
                     {off.address}
-                  </p>
+                  </KasmTypography>
 
-                  <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between text-xs gap-2">
-                    <a href={`tel:${off.phone}`} className="text-[#00288e] font-semibold flex items-center gap-1 hover:underline">
-                      <span className="material-symbols-outlined text-xs">call</span>
+                  <KasmStack
+                    direction={{ xs: 'column', sm: 'row' }}
+                    spacing={1}
+                    sx={{
+                      pt: 1,
+                      borderTop: 1,
+                      borderColor: 'divider',
+                      alignItems: { xs: 'flex-start', sm: 'center' },
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <KasmBox
+                      component="a"
+                      href={`tel:${off.phone}`}
+                      sx={{
+                        color: 'primary.main',
+                        fontWeight: 700,
+                        fontSize: 12,
+                        textDecoration: 'none',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 0.5,
+                        '&:hover': { textDecoration: 'underline' },
+                      }}
+                    >
+                      <KasmIcon name="phone" size={12} />
                       {off.phone}
-                    </a>
-                    <a href={`mailto:${off.email}`} className="text-[#565e74] hover:underline flex items-center gap-1">
-                      <span className="material-symbols-outlined text-xs">mail</span>
+                    </KasmBox>
+                    <KasmBox
+                      component="a"
+                      href={`mailto:${off.email}`}
+                      sx={{
+                        color: 'text.secondary',
+                        fontSize: 12,
+                        textDecoration: 'none',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 0.5,
+                        '&:hover': { textDecoration: 'underline' },
+                      }}
+                    >
+                      <KasmIcon name="mail" size={12} />
                       {off.email}
-                    </a>
-                  </div>
-                </SurfaceCard>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
+                    </KasmBox>
+                  </KasmStack>
+                </KasmStack>
+              </Card>
+            ))}
+          </KasmStack>
+        </KasmStack>
+      </KasmBox>
+    </PublicPage>
   );
 };

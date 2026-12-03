@@ -1,25 +1,66 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
+import { KasmBox } from '../common/package';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 import { ConsultationModalProvider } from '../../context/ConsultationModalContext';
+import { PageSkeleton } from '../ui/Skeleton';
 
 export const PublicLayout = () => {
   return (
     <ConsultationModalProvider>
-      <div className="min-h-screen flex flex-col bg-[#fbf8ff]">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:z-[100] focus:left-4 focus:top-4 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-[#00288e] focus:shadow-lg"
+      <KasmBox
+        sx={{
+          minHeight: '100vh',
+          display: 'flex',
+          flexDirection: 'column',
+          bgcolor: 'background.default',
+        }}
       >
-        Skip to main content
-      </a>
-      <Navbar />
-      <main id="main-content" tabIndex="-1" className="flex-1">
-        <Outlet />
-      </main>
-      <Footer />
-      </div>
+        <KasmBox
+          component="a"
+          href="#main-content"
+          sx={{
+            position: 'absolute',
+            left: -9999,
+            top: 'auto',
+            width: 1,
+            height: 1,
+            overflow: 'hidden',
+            '&:focus': {
+              position: 'fixed',
+              zIndex: 100,
+              left: 16,
+              top: 16,
+              width: 'auto',
+              height: 'auto',
+              overflow: 'visible',
+              px: 2,
+              py: 1,
+              borderRadius: 1,
+              bgcolor: 'background.paper',
+              color: 'primary.main',
+              boxShadow: 3,
+              fontWeight: 700,
+              fontSize: 14,
+            },
+          }}
+        >
+          Skip to main content
+        </KasmBox>
+        <Navbar />
+        <KasmBox
+          component="main"
+          id="main-content"
+          tabIndex={-1}
+          sx={{ flex: 1, minWidth: 0, overflowX: 'clip' }}
+        >
+          <Suspense fallback={<PageSkeleton />}>
+            <Outlet />
+          </Suspense>
+        </KasmBox>
+        <Footer />
+      </KasmBox>
     </ConsultationModalProvider>
   );
 };

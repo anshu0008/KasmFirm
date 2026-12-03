@@ -1,20 +1,38 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { Button } from '@mui/material';
+import { KasmBox, KasmStack, KasmTypography } from '../../components/common/package';
+import { PublicPage } from '../../components/layout/publicRhythm';
 
 export const NotFound = () => (
-  <section className="max-w-3xl mx-auto px-6 py-24 text-center" aria-labelledby="not-found-title">
-    <p className="text-sm font-bold text-[#00288e]">404</p>
-    <h1 id="not-found-title" className="text-4xl font-extrabold text-[#131b2e] mt-2">
-      Page not found
-    </h1>
-    <p className="text-[#565e74] mt-4">
-      The requested page may have moved or is no longer available.
-    </p>
-    <Link
-      to="/"
-      className="inline-flex mt-8 rounded-xl bg-[#00288e] px-5 py-3 text-sm font-bold text-white"
+  <PublicPage>
+    <KasmStack
+      component="section"
+      spacing={2}
+      sx={{ maxWidth: 720, mx: 'auto', textAlign: 'center', py: { xs: 6, sm: 8 } }}
+      aria-labelledby="not-found-title"
     >
-      Return home
-    </Link>
-  </section>
+      <KasmTypography sx={{ fontSize: 14, fontWeight: 800, color: 'primary.main' }}>404</KasmTypography>
+      <KasmTypography
+        id="not-found-title"
+        component="h1"
+        sx={{ fontSize: 36, fontWeight: 800, lineHeight: 1.2, color: 'text.primary' }}
+      >
+        Page not found
+      </KasmTypography>
+      <KasmTypography sx={{ color: 'text.secondary' }}>
+        The requested page may have moved or is no longer available.
+      </KasmTypography>
+      <KasmBox sx={{ pt: 2 }}>
+        <Button
+          variant="contained"
+          component={Link}
+          to="/"
+          sx={{ borderRadius: '4px', px: 3, py: 1.25, height: 'auto', fontWeight: 700 }}
+        >
+          Return home
+        </Button>
+      </KasmBox>
+    </KasmStack>
+  </PublicPage>
 );

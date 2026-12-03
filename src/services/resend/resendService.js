@@ -1,6 +1,4 @@
 import { supabaseClientManager } from '../supabase/supabaseClient';
-import { validateEmailFormat } from '../../utils/emailValidator';
-
 async function invoke(functionName, body) {
   const client = supabaseClientManager.getClient();
   if (!client) throw new Error('Supabase is required for secure email delivery.');
@@ -23,20 +21,5 @@ export const resendService = {
   broadcastNewsletter: async (newsletter) => {
     if (!newsletter?.id) throw new Error('A saved newsletter is required before broadcast.');
     return invoke('newsletter-broadcast', { newsletterId: newsletter.id });
-  },
-
-  sendTestEmail: async (targetEmail) => {
-    const validation = validateEmailFormat(targetEmail);
-    if (!validation.isValid) return { success: false, message: validation.error };
-    try {
-      const result = await invoke('newsletter-test', { email: validation.cleanEmail });
-      return {
-        success: true,
-        message: `Secure test email dispatched to ${validation.cleanEmail}.`,
-        ...result,
-      };
-    } catch (error) {
-      return { success: false, message: error.message };
-    }
   },
 };

@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Alert } from '@mui/material';
-import { Bone, LoadingRegion } from '../../components/ui/Skeleton';
 import { useSearchParams } from 'react-router-dom';
+import { KasmAlert, KasmBox, KasmStack, KasmTypography } from '../../components/common/package';
+import { Bone, LoadingRegion } from '../../components/ui/Skeleton';
 import { api } from '../../services/api';
+import { PublicPage } from '../../components/layout/publicRhythm';
 
 export const Unsubscribe = () => {
   const [searchParams] = useSearchParams();
@@ -20,27 +21,39 @@ export const Unsubscribe = () => {
         setState({ loading: false, error: '', success: true });
       } catch (error) {
         setState({ loading: false, error: error.message, success: false });
-        return;
       }
     };
     unsubscribe();
   }, [searchParams]);
 
   return (
-    <section className="max-w-xl mx-auto px-6 py-24 text-center" aria-labelledby="unsubscribe-title">
-      <h1 id="unsubscribe-title" className="text-3xl font-extrabold text-[#131b2e]">
-        Newsletter preferences
-      </h1>
-      <div className="mt-6">
-        {state.loading && (
-          <LoadingRegion label="Updating subscription" className="mx-auto max-w-md space-y-3">
-            <Bone height={18} width="70%" className="mx-auto" />
-            <Bone height={56} />
-          </LoadingRegion>
-        )}
-        {state.success && <Alert severity="success">You have been unsubscribed successfully.</Alert>}
-        {state.error && <Alert severity="error">{state.error}</Alert>}
-      </div>
-    </section>
+    <PublicPage>
+      <KasmStack
+        component="section"
+        spacing={3}
+        sx={{ maxWidth: 560, mx: 'auto', textAlign: 'center', py: { xs: 6, sm: 8 } }}
+        aria-labelledby="unsubscribe-title"
+      >
+        <KasmTypography
+          id="unsubscribe-title"
+          component="h1"
+          sx={{ fontSize: 28, fontWeight: 800, lineHeight: 1.25, color: 'text.primary' }}
+        >
+          Newsletter preferences
+        </KasmTypography>
+        <KasmBox>
+          {state.loading && (
+            <LoadingRegion label="Updating subscription">
+              <KasmStack spacing={1.5} sx={{ alignItems: 'center', maxWidth: 420, mx: 'auto' }}>
+                <Bone height={18} width="70%" />
+                <Bone height={56} />
+              </KasmStack>
+            </LoadingRegion>
+          )}
+          {state.success && <KasmAlert severity="success">You have been unsubscribed successfully.</KasmAlert>}
+          {state.error && <KasmAlert severity="error">{state.error}</KasmAlert>}
+        </KasmBox>
+      </KasmStack>
+    </PublicPage>
   );
 };

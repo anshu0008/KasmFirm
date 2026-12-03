@@ -1,9 +1,23 @@
 import React from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
-import { Button } from '@mui/material';
+import { Button, Card } from '@mui/material';
+import {
+  KasmBox,
+  KasmIcon,
+  KasmStack,
+  KasmTypography,
+} from '../../components/common/package';
 import { initialServices } from '../../data/mockData';
-import { SurfaceCard } from '../../components/ui/SurfaceCard';
 import { useConsultationModal } from '../../context/ConsultationModalContext';
+import {
+  GoldEyebrow,
+  PublicBand,
+  PublicPage,
+  marketingCardHoverSx,
+  marketingCardPadding,
+  publicGaps,
+  publicHeaderSx,
+} from '../../components/layout/publicRhythm';
 
 export const ServiceDetail = () => {
   const { slug } = useParams();
@@ -16,154 +30,281 @@ export const ServiceDetail = () => {
   }
 
   return (
-    <div className="pb-20 space-y-16">
-      {/* Hero Banner */}
-      <section className="bg-gradient-to-b from-[#f4f2fc] via-[#fbf8ff] to-[#fbf8ff] py-16 border-b border-[#e3e1eb]">
-        <div className="max-w-5xl mx-auto px-4 sm:px-8 space-y-6">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#565e74]">
-            <Link to="/" className="hover:text-[#00288e]">Home</Link>
-            <span>/</span>
-            <Link to="/services" className="hover:text-[#00288e]">Services</Link>
-            <span>/</span>
-            <span className="text-[#00288e]">{service.title}</span>
-          </div>
+    <PublicPage>
+      <PublicBand bleed sx={publicHeaderSx}>
+        <KasmStack spacing={3} sx={{ maxWidth: 800, mx: 'auto' }}>
+          <KasmStack direction="row" spacing={1} sx={{ alignItems: 'center', fontSize: 12, fontWeight: 600, color: 'text.secondary' }}>
+            <KasmTypography component={Link} to="/" sx={{ fontSize: 12, fontWeight: 600, color: 'inherit', textDecoration: 'none', '&:hover': { color: 'primary.main' } }}>
+              Home
+            </KasmTypography>
+            <KasmTypography component="span" sx={{ fontSize: 12 }}>/</KasmTypography>
+            <KasmTypography component={Link} to="/services" sx={{ fontSize: 12, fontWeight: 600, color: 'inherit', textDecoration: 'none', '&:hover': { color: 'primary.main' } }}>
+              Services
+            </KasmTypography>
+            <KasmTypography component="span" sx={{ fontSize: 12 }}>/</KasmTypography>
+            <KasmTypography component="span" sx={{ fontSize: 12, fontWeight: 600, color: 'primary.main' }}>
+              {service.title}
+            </KasmTypography>
+          </KasmStack>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-[#dae2fd] text-[#00288e] text-xs font-bold uppercase tracking-wider">
-                <span className="material-symbols-outlined icon-inline" aria-hidden="true">{service.iconName}</span>
+          <KasmStack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={3}
+            sx={{ alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between' }}
+          >
+            <KasmStack spacing={1}>
+              <KasmStack
+                direction="row"
+                spacing={1}
+                sx={{
+                  alignItems: 'center',
+                  alignSelf: 'flex-start',
+                  px: 1.5,
+                  py: 0.5,
+                  borderRadius: 0.5,
+                  bgcolor: 'secondary.light',
+                  color: 'primary.main',
+                  fontSize: 12,
+                  fontWeight: 800,
+                  letterSpacing: '0.06em',
+                  textTransform: 'uppercase',
+                }}
+              >
+                <KasmIcon name={service.iconName} size={14} />
                 {service.badge} Practice
-              </div>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#131b2e] tracking-tight">
+              </KasmStack>
+              <KasmTypography
+                component="h1"
+                sx={{ fontSize: { xs: 28, sm: 36, lg: 48 }, fontWeight: 800, lineHeight: 1.2, letterSpacing: '-0.03em' }}
+              >
                 {service.title}
-              </h1>
-              <p className="text-base sm:text-lg text-[#444653] max-w-2xl leading-relaxed">
+              </KasmTypography>
+              <KasmTypography sx={{ fontSize: { xs: 16, sm: 18 }, color: 'text.secondary', maxWidth: 640, lineHeight: 1.7 }}>
                 {service.shortDescription}
-              </p>
-            </div>
+              </KasmTypography>
+            </KasmStack>
 
             <Button
               variant="contained"
               onClick={() => openConsultation(service.title)}
-              className="bg-[#00288e] hover:bg-[#1e40af] text-white font-bold px-6 py-3.5 rounded-lg shadow-md text-sm whitespace-nowrap self-start sm:self-center"
-              startIcon={<span className="material-symbols-outlined icon-action" aria-hidden="true">calendar_month</span>}
+              startIcon={<KasmIcon name="calendar" size={18} />}
+              sx={{
+                borderRadius: '4px',
+                px: 2.5,
+                py: 1.25,
+                height: 'auto',
+                fontWeight: 700,
+                fontSize: 14,
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+                boxShadow: '0px 6px 16px rgba(0, 40, 142, 0.20)',
+              }}
             >
               Book Partner Session
             </Button>
-          </div>
-        </div>
-      </section>
+          </KasmStack>
+        </KasmStack>
+      </PublicBand>
 
-      {/* Main Content Grid */}
-      <section className="max-w-5xl mx-auto px-4 sm:px-8 space-y-16">
-        {/* Practice Overview */}
-        <SurfaceCard as="section" className="p-8 sm:p-10 space-y-4">
-          <h2 className="text-2xl font-bold text-[#131b2e]">Overview & Regulatory Context</h2>
-          <p className="text-sm sm:text-base text-[#444653] leading-relaxed">
+      <KasmStack spacing={8} sx={{ maxWidth: 800, mx: 'auto', width: '100%' }}>
+        <Card
+          elevation={0}
+          component="section"
+          sx={{ ...marketingCardHoverSx, p: { xs: 3, sm: 5 } }}
+        >
+          <KasmTypography component="h2" sx={{ fontSize: 24, fontWeight: 800, lineHeight: 1.25, mb: 2 }}>
+            Overview & Regulatory Context
+          </KasmTypography>
+          <KasmTypography sx={{ fontSize: { xs: 14, sm: 16 }, color: 'text.secondary', lineHeight: 1.7 }}>
             {service.overview}
-          </p>
-        </SurfaceCard>
+          </KasmTypography>
+        </Card>
 
-        {/* Deliverables vs Problems Solved */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {/* Deliverables */}
-          <SurfaceCard as="section" className="p-6 sm:p-8 space-y-4">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#00288e]">
-              <span className="material-symbols-outlined icon-inline" aria-hidden="true">checklist</span>
-              Scope & Core Deliverables
-            </div>
-            <h3 className="text-xl font-bold text-[#131b2e]">What We Deliver</h3>
-            <ul className="space-y-3 pt-2">
-              {service.deliverables.map((del, i) => (
-                <li key={i} className="flex items-start gap-3 text-xs sm:text-sm text-[#444653] leading-relaxed">
-                  <span className="material-symbols-outlined icon-inline text-emerald-600 mt-0.5" aria-hidden="true">check_circle</span>
-                  <span>{del}</span>
-                </li>
+        <KasmBox
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
+            gap: publicGaps.insightGrid,
+          }}
+        >
+          <Card
+            elevation={0}
+            component="section"
+            sx={{ ...marketingCardHoverSx, p: marketingCardPadding }}
+          >
+            <KasmStack direction="row" spacing={1} sx={{ alignItems: 'center', color: 'primary.main', mb: 2 }}>
+              <KasmIcon name="list-checks" size={16} />
+              <KasmTypography sx={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+                Scope & Core Deliverables
+              </KasmTypography>
+            </KasmStack>
+            <KasmTypography component="h3" sx={{ fontSize: 20, fontWeight: 800, lineHeight: 1.3, mb: 2 }}>
+              What We Deliver
+            </KasmTypography>
+            <KasmStack component="ul" spacing={1.5} sx={{ listStyle: 'none', m: 0, p: 0 }}>
+              {service.deliverables.map((del) => (
+                <KasmStack component="li" key={del} direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
+                  <KasmBox sx={{ color: 'success.main', mt: '2px' }}>
+                    <KasmIcon name="circle-check" size={16} />
+                  </KasmBox>
+                  <KasmTypography sx={{ fontSize: { xs: 12, sm: 14 }, color: 'text.secondary', lineHeight: 1.7 }}>
+                    {del}
+                  </KasmTypography>
+                </KasmStack>
               ))}
-            </ul>
-          </SurfaceCard>
+            </KasmStack>
+          </Card>
 
-          {/* Client Problems Addressed */}
-          <SurfaceCard as="section" className="p-6 sm:p-8 space-y-4">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#ba1a1a]">
-              <span className="material-symbols-outlined icon-inline" aria-hidden="true">report_problem</span>
-              Pain Points Eliminated
-            </div>
-            <h3 className="text-xl font-bold text-[#131b2e]">Challenges We Resolve</h3>
-            <ul className="space-y-3 pt-2">
-              {service.clientProblemsAddressed.map((prob, i) => (
-                <li key={i} className="flex items-start gap-3 text-xs sm:text-sm text-[#444653] leading-relaxed">
-                  <span className="material-symbols-outlined icon-inline text-rose-500 mt-0.5" aria-hidden="true">cancel</span>
-                  <span>{prob}</span>
-                </li>
+          <Card
+            elevation={0}
+            component="section"
+            sx={{ ...marketingCardHoverSx, p: marketingCardPadding }}
+          >
+            <KasmStack direction="row" spacing={1} sx={{ alignItems: 'center', color: 'error.main', mb: 2 }}>
+              <KasmIcon name="triangle-alert" size={16} />
+              <KasmTypography sx={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+                Pain Points Eliminated
+              </KasmTypography>
+            </KasmStack>
+            <KasmTypography component="h3" sx={{ fontSize: 20, fontWeight: 800, lineHeight: 1.3, mb: 2 }}>
+              Challenges We Resolve
+            </KasmTypography>
+            <KasmStack component="ul" spacing={1.5} sx={{ listStyle: 'none', m: 0, p: 0 }}>
+              {service.clientProblemsAddressed.map((prob) => (
+                <KasmStack component="li" key={prob} direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
+                  <KasmBox sx={{ color: 'error.main', mt: '2px' }}>
+                    <KasmIcon name="circle-x" size={16} />
+                  </KasmBox>
+                  <KasmTypography sx={{ fontSize: { xs: 12, sm: 14 }, color: 'text.secondary', lineHeight: 1.7 }}>
+                    {prob}
+                  </KasmTypography>
+                </KasmStack>
               ))}
-            </ul>
-          </SurfaceCard>
-        </div>
+            </KasmStack>
+          </Card>
+        </KasmBox>
 
-        {/* 4-Step Process Execution */}
-        <div className="space-y-6">
-          <div className="text-center max-w-2xl mx-auto space-y-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#00288e]">
+        <KasmStack spacing={3}>
+          <KasmStack spacing={1} sx={{ textAlign: 'center', maxWidth: 560, mx: 'auto' }}>
+            <KasmTypography sx={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'primary.main' }}>
               Operational Workflow
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#131b2e]">
+            </KasmTypography>
+            <KasmTypography component="h2" sx={{lineHeight: 1.25,  fontSize: { xs: 24, sm: 28 }, fontWeight: 800 }}>
               How We Execute This Service
-            </h2>
-          </div>
+            </KasmTypography>
+          </KasmStack>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <KasmBox
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: 'repeat(4, 1fr)' },
+              gap: publicGaps.cardGrid,
+            }}
+          >
             {service.processSteps.map((p) => (
-              <SurfaceCard
-                as="article"
+              <Card
                 key={p.step}
-                className="p-6 space-y-3 relative"
+                elevation={0}
+                component="article"
+                sx={{ ...marketingCardHoverSx, p: marketingCardPadding }}
               >
-                <div className="text-2xl font-extrabold text-[#00288e]">{p.step}</div>
-                <h4 className="font-bold text-base text-[#131b2e]">{p.title}</h4>
-                <p className="text-xs text-[#565e74] leading-relaxed">{p.description}</p>
-              </SurfaceCard>
+                <KasmTypography sx={{ fontSize: 24, fontWeight: 800, lineHeight: 1.25, color: 'primary.main', mb: 1.5 }}>
+                  {p.step}
+                </KasmTypography>
+                <KasmTypography component="h4" sx={{ fontWeight: 800, fontSize: 16, mb: 1 }}>
+                  {p.title}
+                </KasmTypography>
+                <KasmTypography sx={{ fontSize: 12, color: 'text.secondary', lineHeight: 1.7 }}>
+                  {p.description}
+                </KasmTypography>
+              </Card>
             ))}
-          </div>
-        </div>
+          </KasmBox>
+        </KasmStack>
 
-        {/* Benefits & Value Proposition */}
-        <div className="bg-[#131b2e] text-white p-8 sm:p-10 rounded-2xl space-y-6 shadow-xl">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#D4AF37]">
-            <span className="material-symbols-outlined icon-inline" aria-hidden="true">verified</span>
+        <KasmBox
+          sx={{
+            bgcolor: '#131b2e',
+            color: 'common.white',
+            p: { xs: 4, sm: 5 },
+            borderRadius: 2,
+            boxShadow: 4,
+          }}
+        >
+          <GoldEyebrow icon="badge-check" sx={{ mb: 2 }}>
             Strategic ROI
-          </div>
-          <h3 className="text-2xl font-bold text-white">The KASM Advantage in {service.title}</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-2">
-            {service.benefits.map((ben, i) => (
-              <div key={i} className="p-4 bg-slate-800/60 rounded-xl border border-slate-700 space-y-2">
-                <span className="material-symbols-outlined icon-action text-[#D4AF37]" aria-hidden="true">star</span>
-                <p className="text-xs text-slate-200 leading-relaxed font-medium">{ben}</p>
-              </div>
+          </GoldEyebrow>
+          <KasmTypography component="h3" sx={{ fontSize: 24, fontWeight: 800, lineHeight: 1.25, color: 'common.white', mb: 3 }}>
+            The KASM Advantage in {service.title}
+          </KasmTypography>
+          <KasmBox
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
+              gap: publicGaps.cardGrid,
+            }}
+          >
+            {service.benefits.map((ben) => (
+              <KasmBox
+                key={ben}
+                sx={{
+                  p: 2,
+                  bgcolor: 'rgba(30,41,59,0.6)',
+                  borderRadius: 1.5,
+                  border: '1px solid',
+                  borderColor: 'rgba(51,65,85,1)',
+                }}
+              >
+                <KasmBox sx={{ color: 'gold.main', mb: 1 }}>
+                  <KasmIcon name="star" size={18} />
+                </KasmBox>
+                <KasmTypography sx={{ fontSize: 12, color: 'rgba(226,232,240,1)', lineHeight: 1.7, fontWeight: 500 }}>
+                  {ben}
+                </KasmTypography>
+              </KasmBox>
             ))}
-          </div>
-        </div>
+          </KasmBox>
+        </KasmBox>
 
-        {/* Final Booking Callout */}
-        <div className="text-center bg-gradient-to-r from-[#dae2fd]/50 to-[#f4f2fc] p-8 sm:p-12 rounded-3xl border border-[#c4c5d5]/50 space-y-4">
-          <h3 className="text-2xl font-bold text-[#131b2e]">
+        <KasmStack
+          spacing={2}
+          sx={{
+            textAlign: 'center',
+            p: { xs: 4, sm: 6 },
+            borderRadius: 3,
+            border: 1,
+            borderColor: 'rgba(196,197,213,0.5)',
+            background: (theme) =>
+              theme.palette.mode === 'dark'
+                ? 'linear-gradient(90deg, rgba(26,35,54,0.8), rgba(20,28,44,0.9))'
+                : 'linear-gradient(90deg, rgba(218,226,253,0.45), #eef2f7)',
+          }}
+        >
+          <KasmTypography component="h3" sx={{lineHeight: 1.25,  fontSize: 24, fontWeight: 800 }}>
             Ready to Discuss Your {service.title} Requirements?
-          </h3>
-          <p className="text-sm text-[#444653] max-w-xl mx-auto">
+          </KasmTypography>
+          <KasmTypography sx={{ fontSize: 14, color: 'text.secondary', maxWidth: 480, mx: 'auto' }}>
             Schedule a direct session with our senior chartered accountants to review your ledgers and timelines.
-          </p>
-          <div className="pt-2">
+          </KasmTypography>
+          <KasmBox sx={{ pt: 1 }}>
             <Button
               variant="contained"
               onClick={() => openConsultation(service.title)}
-              className="bg-[#00288e] text-white font-bold px-8 py-3 rounded-lg shadow-md"
+              sx={{
+                borderRadius: '4px',
+                px: 3,
+                py: 1.25,
+                height: 'auto',
+                fontWeight: 700,
+                fontSize: 14,
+                boxShadow: '0px 6px 16px rgba(0, 40, 142, 0.20)',
+              }}
             >
               Book Partner Session for {service.title}
             </Button>
-          </div>
-        </div>
-      </section>
-
-    </div>
+          </KasmBox>
+        </KasmStack>
+      </KasmStack>
+    </PublicPage>
   );
 };

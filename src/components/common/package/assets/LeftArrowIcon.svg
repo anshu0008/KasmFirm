@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none">
+  <g clip-path="url(#clip0_11824_20437)">
+    <mask id="mask0_11824_20437" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20">
+      <path d="M0 0H20V20H0V0Z" fill="white"/>
+    </mask>
+    <g mask="url(#mask0_11824_20437)">
+      <mask id="mask1_11824_20437" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20">
+        <path d="M0 0H20V20H0V0Z" fill="white"/>
+      </mask>
+      <g mask="url(#mask1_11824_20437)">
+        <path fill-rule="evenodd" clip-rule="evenodd" d="M12.1496 3.71209C12.5157 3.34597 13.1093 3.34597 13.4754 3.71209C13.8415 4.0782 13.8415 4.6718 13.4754 5.03791L12.1496 3.71209ZM13.4754 14.9621L8.51332 10L13.4754 5.03791L12.1496 3.71209L6.52459 9.33709C6.43668 9.425 6.36894 9.52638 6.32136 9.64123C6.27379 9.75609 6.25 9.87568 6.25 10C6.25 10.1243 6.27379 10.2439 6.32136 10.3588C6.36894 10.4736 6.43668 10.575 6.52459 10.6629L12.1496 16.2879C12.5157 16.654 13.1093 16.654 13.4754 16.2879C13.8415 15.9218 13.8415 15.3282 13.4754 14.9621Z" fill="currentColor"/>
+      </g>
+    </g>
+  </g>
+  <defs>
+    <clipPath id="clip0_11824_20437">
+      <rect width="20" height="20" fill="white"/>
+    </clipPath>
+  </defs>
+</svg>

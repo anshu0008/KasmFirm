@@ -1,6 +1,15 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { TextField, Pagination } from '@mui/material';
+import { Box, Button, Card, IconButton, InputAdornment, Stack, Typography } from '@mui/material';
+import {
+  KasmBox,
+  KasmIcon,
+  KasmInput,
+  KasmNoDataPresent,
+  KasmPagination,
+  KasmStack,
+  KasmTypography,
+} from '../../components/common/package';
 import { useInsights } from '../../services/query/useInsights';
 import { InsightCard } from '../../components/insights/InsightCard';
 import { DailyTakeCard } from '../../components/insights/DailyTakeCard';
@@ -8,51 +17,139 @@ import { WeeklyMarketWrapCard } from '../../components/insights/WeeklyMarketWrap
 import { NewsletterSubscribeForm } from '../../components/common/NewsletterSubscribeForm';
 import { InsightCategories } from '../../types';
 import { FeaturedInsightSkeleton, InsightCardsSkeleton, InsightListSkeleton } from '../../components/ui/Skeleton';
+import { resolveAuthor } from '../../utils/resolveAuthor';
+import {
+  PublicBand,
+  PublicPage,
+  marketingCardSx,
+  publicGaps,
+  publicHeaderSx,
+} from '../../components/layout/publicRhythm';
+
+const SORT_OPTIONS = [
+  { id: 'newest', label: 'Latest' },
+  { id: 'quick', label: 'Quick reads' },
+];
 
 export const Insights = () => {
   const { data: insights = [], isPending: insightsPending } = useInsights({ publishedOnly: true });
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [sortBy, setSortBy] = useState('newest');
   const [page, setPage] = useState(1);
   const itemsPerPage = 6;
 
   const categories = ['All', ...InsightCategories];
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const hasActiveFilters = Boolean(normalizedQuery) || selectedCategory !== 'All';
 
-  const featuredArticle = insights.find((i) => i.featured) || insights[0];
-  const dailyTakes = insights.filter((i) => i.isDailyTake);
+  const featuredArticle = useMemo(
+    () => insights.find((i) => i.featured) || insights[0],
+    [insights]
+  );
+  const dailyTakes = useMemo(() => insights.filter((i) => i.isDailyTake), [insights]);
 
-  const filteredInsights = insights.filter((i) => {
-    const matchesSearch =
-      i.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      i.summary.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      i.tags.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase()));
-    const matchesCategory = selectedCategory === 'All' || i.category === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
+  const categoryCounts = useMemo(() => {
+    const counts = { All: insights.length };
+    for (const cat of InsightCategories) counts[cat] = 0;
+    for (const item of insights) {
+      if (item.category && counts[item.category] !== undefined) {
+        counts[item.category] += 1;
+      }
+    }
+    return counts;
+  }, [insights]);
 
-  const totalPages = Math.ceil(filteredInsights.length / itemsPerPage);
+  const showFeatured = Boolean(featuredArticle && !hasActiveFilters);
+
+  const filteredInsights = useMemo(() => {
+    const list = insights.filter((i) => {
+      if (showFeatured && i.id === featuredArticle?.id) return false;
+      const matchesSearch =
+        !normalizedQuery ||
+        i.title.toLowerCase().includes(normalizedQuery) ||
+        i.summary.toLowerCase().includes(normalizedQuery) ||
+        (i.tags || []).some((t) => t.toLowerCase().includes(normalizedQuery)) ||
+        (i.category || '').toLowerCase().includes(normalizedQuery);
+      const matchesCategory = selectedCategory === 'All' || i.category === selectedCategory;
+      return matchesSearch && matchesCategory;
+    });
+
+    if (sortBy === 'quick') {
+      return [...list].sort((a, b) => (a.readTimeMinutes || 0) - (b.readTimeMinutes || 0));
+    }
+    return [...list].sort((a, b) => new Date(b.publishAt) - new Date(a.publishAt));
+  }, [insights, showFeatured, featuredArticle, normalizedQuery, selectedCategory, sortBy]);
+
+  const totalPages = Math.ceil(filteredInsights.length / itemsPerPage) || 1;
   const displayedInsights = filteredInsights.slice((page - 1) * itemsPerPage, page * itemsPerPage);
+  const featuredAuthor = resolveAuthor(featuredArticle?.author);
+
+  const handleResetFilters = () => {
+    setSearchQuery('');
+    setSelectedCategory('All');
+    setSortBy('newest');
+    setPage(1);
+  };
 
   return (
-    <div className="pb-20 space-y-16">
-      {/* Page Header */}
-      <section className="bg-gradient-to-b from-[#f4f2fc] to-[#fbf8ff] py-14 border-b border-[#e3e1eb]">
-        <div className="max-w-5xl mx-auto px-4 sm:px-8 text-center space-y-4">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#dae2fd] text-[#00288e] text-xs font-bold uppercase tracking-wider">
-            <span className="material-symbols-outlined text-sm">auto_stories</span>
+    <PublicPage>
+      <PublicBand bleed sx={publicHeaderSx}>
+        <KasmStack spacing={2} sx={{ maxWidth: 800, mx: 'auto', textAlign: 'center' }}>
+          <KasmStack
+            direction="row"
+            spacing={0.75}
+            sx={{
+              alignSelf: 'center',
+              alignItems: 'center',
+              px: 1.5,
+              py: 0.5,
+              borderRadius: 999,
+              bgcolor: 'secondary.light',
+              color: 'primary.main',
+              fontSize: 12,
+              fontWeight: 800,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+            }}
+          >
+            <KasmIcon name="book-open" size={14} />
             The Prestige Ledger
-          </div>
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-[#131b2e] tracking-tight">
+          </KasmStack>
+          <KasmTypography
+            component="h1"
+            sx={{ fontSize: { xs: 36, sm: 48 }, fontWeight: 800, lineHeight: 1.15, letterSpacing: '-0.03em' }}
+          >
             Financial Insights & Statutory Analysis
-          </h1>
-          <p className="text-base text-[#444653] leading-relaxed max-w-2xl mx-auto">
-            Practical regulatory analysis, direct tax judgments, and corporate finance frameworks authored by our senior chartered accountants.
-          </p>
+          </KasmTypography>
+          <KasmTypography sx={{ fontSize: 16, color: 'text.secondary', lineHeight: 1.7, maxWidth: 640, mx: 'auto' }}>
+            Practical regulatory analysis, direct tax judgments, and corporate finance frameworks authored by our senior
+            chartered accountants.
+          </KasmTypography>
+        </KasmStack>
+      </PublicBand>
 
-          {/* Search bar */}
-          <div className="max-w-xl mx-auto pt-4">
-            <TextField
+      {/* Search, Sort & Category Filter Bar */}
+      <KasmBox
+        component="section"
+        aria-label="Filter insights"
+        sx={{
+          ...marketingCardSx,
+          p: { xs: 2, sm: 2.5 },
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 2,
+        }}
+      >
+        <Stack
+          direction={{ xs: 'column', md: 'row' }}
+          spacing={1.5}
+          sx={{ alignItems: { xs: 'stretch', md: 'center' }, justifyContent: 'space-between' }}
+        >
+          <KasmBox sx={{ flex: 1, maxWidth: { md: 520 } }}>
+            <KasmInput
               id="insights-search-input"
+              name="insights-search"
               fullWidth
               size="small"
               placeholder="Search by topic, tag, or statutory act (e.g. 88C, CBDT, DTAA)..."
@@ -61,190 +158,510 @@ export const Insights = () => {
                 setSearchQuery(e.target.value);
                 setPage(1);
               }}
-              slotProps={{
-                input: {
-                  startAdornment: (
-                    <span className="material-symbols-outlined text-slate-400 mr-2 text-lg">search</span>
-                  ),
-                },
-              }}
-              className="bg-white"
+              startAdornment={<KasmIcon name="search" size={18} />}
+              endAdornment={
+                searchQuery ? (
+                  <InputAdornment position="end">
+                    <IconButton
+                      size="small"
+                      aria-label="Clear search"
+                      onClick={() => {
+                        setSearchQuery('');
+                        setPage(1);
+                      }}
+                    >
+                      <KasmIcon name="x" size={15} />
+                    </IconButton>
+                  </InputAdornment>
+                ) : null
+              }
             />
-          </div>
-        </div>
-      </section>
+          </KasmBox>
 
-      {/* Category Pills Bar */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-8">
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: { xs: 'space-between', md: 'flex-end' } }}>
+            <Typography sx={{ fontSize: 12, fontWeight: 700, color: 'text.secondary', whiteSpace: 'nowrap' }}>
+              Sort by:
+            </Typography>
+            <Stack
+              direction="row"
+              spacing={0.5}
+              sx={{
+                p: 0.5,
+                borderRadius: 1.5,
+                border: '1px solid',
+                borderColor: 'divider',
+                bgcolor: 'background.default',
+              }}
+            >
+              {SORT_OPTIONS.map((opt) => {
+                const active = sortBy === opt.id;
+                return (
+                  <Box
+                    key={opt.id}
+                    component="button"
+                    type="button"
+                    onClick={() => {
+                      setSortBy(opt.id);
+                      setPage(1);
+                    }}
+                    sx={{
+                      px: 1.5,
+                      py: 0.625,
+                      borderRadius: 1,
+                      border: 'none',
+                      cursor: 'pointer',
+                      fontSize: 12,
+                      fontWeight: 700,
+                      whiteSpace: 'nowrap',
+                      bgcolor: active ? 'primary.main' : 'transparent',
+                      color: active ? 'primary.contrastText' : 'text.secondary',
+                      transition: 'background-color 0.15s ease, color 0.15s ease',
+                      '&:hover': {
+                        bgcolor: active ? 'primary.main' : 'action.hover',
+                      },
+                    }}
+                  >
+                    {opt.label}
+                  </Box>
+                );
+              })}
+            </Stack>
+          </Stack>
+        </Stack>
+
+        <KasmBox
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            flexWrap: 'wrap',
+          }}
+        >
           {categories.map((cat) => {
             const active = selectedCategory === cat;
+            const count = categoryCounts[cat] ?? 0;
             return (
-              <button
+              <KasmBox
                 key={cat}
+                component="button"
+                type="button"
                 onClick={() => {
                   setSelectedCategory(cat);
                   setPage(1);
                 }}
-                className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                  active
-                    ? 'bg-[#00288e] text-white shadow-sm'
-                    : 'bg-white text-[#444653] border border-[#e3e1eb] hover:bg-[#f4f2fc]'
-                }`}
+                sx={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 0.75,
+                  px: 1.75,
+                  py: 0.75,
+                  borderRadius: 1.5,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap',
+                  cursor: 'pointer',
+                  border: '1px solid',
+                  borderColor: active ? 'primary.main' : 'divider',
+                  bgcolor: active ? 'primary.main' : 'transparent',
+                  color: active ? 'primary.contrastText' : 'text.secondary',
+                  transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease',
+                  '&:hover': {
+                    bgcolor: active ? 'primary.main' : 'action.hover',
+                    borderColor: active ? 'primary.main' : 'text.disabled',
+                  },
+                }}
               >
-                {cat}
-              </button>
+                <span>{cat}</span>
+                {!insightsPending && (
+                  <Box
+                    component="span"
+                    sx={{
+                      fontSize: 11,
+                      fontWeight: 800,
+                      px: 0.75,
+                      py: 0.125,
+                      borderRadius: 999,
+                      bgcolor: active ? 'rgba(255,255,255,0.2)' : 'action.hover',
+                      color: active ? 'primary.contrastText' : 'text.secondary',
+                    }}
+                  >
+                    {count}
+                  </Box>
+                )}
+              </KasmBox>
             );
           })}
-        </div>
-      </div>
 
-      {/* Hero Featured Article (Shown when no active filters) */}
-      {insightsPending && selectedCategory === 'All' && !searchQuery && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-8">
+          {hasActiveFilters && (
+            <Button
+              size="small"
+              variant="text"
+              onClick={handleResetFilters}
+              startIcon={<KasmIcon name="rotate-ccw" size={14} />}
+              sx={{
+                ml: 'auto',
+                borderRadius: '4px',
+                fontSize: 12,
+                fontWeight: 700,
+                textTransform: 'none',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              Reset filters
+            </Button>
+          )}
+        </KasmBox>
+      </KasmBox>
+
+      {insightsPending && !hasActiveFilters && (
+        <KasmBox component="section">
           <FeaturedInsightSkeleton />
-        </section>
+        </KasmBox>
       )}
 
-      {featuredArticle && selectedCategory === 'All' && !searchQuery && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-8">
-          <div className="bg-white rounded-3xl border border-[#e3e1eb] overflow-hidden luxury-card-shadow grid grid-cols-1 lg:grid-cols-12 gap-0 group">
-            <div className="lg:col-span-7 relative aspect-[16/10] lg:aspect-auto overflow-hidden bg-slate-100 min-h-[280px]">
-              <img
+      {showFeatured && (
+        <KasmBox component="section">
+          <Card
+            elevation={0}
+            sx={{
+              ...marketingCardSx,
+              borderRadius: 2.5,
+              overflow: 'hidden',
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', lg: '7fr 5fr' },
+              '&:hover': {
+                borderColor: (theme) =>
+                  theme.palette.mode === 'dark' ? 'rgba(142, 162, 232, 0.4)' : 'rgba(0, 40, 142, 0.28)',
+              },
+            }}
+          >
+            <KasmBox
+              component={Link}
+              to={`/insights/${featuredArticle.slug}`}
+              sx={{
+                display: 'block',
+                position: 'relative',
+                aspectRatio: { xs: '16 / 10', lg: 'auto' },
+                minHeight: { lg: 300 },
+                overflow: 'hidden',
+                bgcolor: 'action.hover',
+              }}
+            >
+              <KasmBox
+                component="img"
                 src={featuredArticle.featuredImage}
                 alt={featuredArticle.title}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                sx={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  display: 'block',
+                  transition: 'transform 0.5s ease',
+                  '&:hover': { transform: 'scale(1.03)' },
+                }}
               />
-              <div className="absolute top-4 left-4">
-                <span className="bg-[#00288e] text-white text-xs font-bold px-3 py-1 rounded shadow-md uppercase tracking-wider">
+              <KasmBox sx={{ position: 'absolute', top: 16, left: 16 }}>
+                <KasmTypography
+                  sx={{
+                    bgcolor: 'primary.main',
+                    color: 'primary.contrastText',
+                    fontSize: 11,
+                    fontWeight: 800,
+                    px: 1.5,
+                    py: 0.5,
+                    borderRadius: 1,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.06em',
+                  }}
+                >
                   Featured Insight
-                </span>
-              </div>
-            </div>
+                </KasmTypography>
+              </KasmBox>
+            </KasmBox>
 
-            <div className="lg:col-span-5 p-8 sm:p-12 flex flex-col justify-between space-y-6">
-              <div className="space-y-3">
-                <div className="flex items-center gap-3 text-xs text-[#565e74] font-semibold">
-                  <span className="text-[#00288e] uppercase tracking-wider">{featuredArticle.category}</span>
-                  <span>•</span>
-                  <span>{featuredArticle.readTimeMinutes} min read</span>
-                  <span>•</span>
-                  <span>
+            <KasmStack
+              spacing={2.5}
+              sx={{
+                p: { xs: 3, sm: 4.5 },
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                height: '100%',
+              }}
+            >
+              <KasmStack spacing={1.5}>
+                <KasmStack
+                  direction="row"
+                  spacing={1.25}
+                  sx={{ alignItems: 'center', flexWrap: 'wrap', fontSize: 12, color: 'text.secondary', fontWeight: 700 }}
+                >
+                  <KasmTypography sx={{ fontSize: 12, fontWeight: 800, color: 'primary.main', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                    {featuredArticle.category}
+                  </KasmTypography>
+                  <KasmTypography component="span">•</KasmTypography>
+                  <KasmTypography sx={{ fontSize: 12 }}>{featuredArticle.readTimeMinutes} min read</KasmTypography>
+                  <KasmTypography component="span">•</KasmTypography>
+                  <KasmTypography sx={{ fontSize: 12 }}>
                     {new Date(featuredArticle.publishAt).toLocaleDateString('en-US', {
                       month: 'short',
                       day: 'numeric',
                       year: 'numeric',
                     })}
-                  </span>
-                </div>
+                  </KasmTypography>
+                </KasmStack>
 
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#131b2e] leading-snug group-hover:text-[#00288e] transition-colors">
-                  <Link to={`/insights/${featuredArticle.slug}`}>
+                <KasmTypography component="h2" sx={{ fontSize: { xs: 22, sm: 26 }, fontWeight: 800, lineHeight: 1.3 }}>
+                  <KasmBox
+                    component={Link}
+                    to={`/insights/${featuredArticle.slug}`}
+                    sx={{ color: 'inherit', textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
+                  >
                     {featuredArticle.title}
-                  </Link>
-                </h2>
+                  </KasmBox>
+                </KasmTypography>
 
-                <p className="text-sm text-[#444653] leading-relaxed line-clamp-4">
-                  {featuredArticle.summary}
-                </p>
-              </div>
-
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-[#dae2fd] text-[#00288e] text-xs font-bold flex items-center justify-center">
-                    {featuredArticle.author.initials}
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-[#131b2e]">{featuredArticle.author.name}</div>
-                    <div className="text-[10px] text-[#757785]">{featuredArticle.author.role}</div>
-                  </div>
-                </div>
-
-                <Link
-                  to={`/insights/${featuredArticle.slug}`}
-                  className="bg-[#00288e] hover:bg-[#1e40af] text-white text-xs font-bold px-4 py-2 rounded-lg shadow-sm flex items-center gap-1"
+                <KasmTypography
+                  sx={{
+                    fontSize: 14,
+                    color: 'text.secondary',
+                    lineHeight: 1.7,
+                    display: '-webkit-box',
+                    WebkitLineClamp: 3,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden',
+                  }}
                 >
-                  <span>Read Full Analysis</span>
-                  <span className="material-symbols-outlined text-sm">arrow_forward</span>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
+                  {featuredArticle.summary}
+                </KasmTypography>
+
+                {featuredArticle.tags?.length > 0 && (
+                  <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', gap: 0.75, pt: 0.5 }}>
+                    {featuredArticle.tags.slice(0, 3).map((tag) => (
+                      <Box
+                        key={tag}
+                        component="button"
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery(tag);
+                          setPage(1);
+                        }}
+                        sx={{
+                          px: 1.25,
+                          py: 0.375,
+                          borderRadius: 1,
+                          border: '1px solid',
+                          borderColor: 'divider',
+                          bgcolor: 'transparent',
+                          color: 'text.secondary',
+                          fontSize: 11,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          '&:hover': {
+                            borderColor: 'primary.main',
+                            color: 'primary.main',
+                          },
+                        }}
+                      >
+                        #{tag}
+                      </Box>
+                    ))}
+                  </Stack>
+                )}
+              </KasmStack>
+
+              <KasmBox
+                sx={{
+                  mt: 'auto',
+                  pt: 2,
+                  borderTop: 1,
+                  borderColor: 'divider',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 2,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <KasmStack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0 }}>
+                  <KasmBox
+                    sx={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: '50%',
+                      bgcolor: 'secondary.light',
+                      color: 'primary.main',
+                      fontSize: 12,
+                      fontWeight: 800,
+                      display: 'grid',
+                      placeItems: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {featuredAuthor.initials}
+                  </KasmBox>
+                  <KasmBox sx={{ minWidth: 0 }}>
+                    <KasmTypography sx={{ fontSize: 12, fontWeight: 800 }}>{featuredAuthor.name}</KasmTypography>
+                    {featuredAuthor.role ? (
+                      <KasmTypography sx={{ fontSize: 11, color: 'text.secondary' }}>{featuredAuthor.role}</KasmTypography>
+                    ) : null}
+                  </KasmBox>
+                </KasmStack>
+
+                <Button
+                  size="small"
+                  variant="contained"
+                  disableElevation
+                  component={Link}
+                  to={`/insights/${featuredArticle.slug}`}
+                  endIcon={<KasmIcon name="arrow-right" size={14} />}
+                  sx={{
+                    borderRadius: '4px',
+                    px: 2.5,
+                    py: 1,
+                    height: 'auto',
+                    fontWeight: 700,
+                    fontSize: 13,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  Read Full Analysis
+                </Button>
+              </KasmBox>
+            </KasmStack>
+          </Card>
+        </KasmBox>
       )}
 
-      {/* Main Articles Grid */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-8 space-y-8">
-        <div className="flex items-center justify-between">
-          <h3 className="text-xl font-bold text-[#131b2e]">
-            {selectedCategory === 'All' ? 'All Publications' : `${selectedCategory} Articles`} ({filteredInsights.length})
-          </h3>
-        </div>
+      <KasmBox component="section">
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1}
+          sx={{ alignItems: { xs: 'flex-start', sm: 'baseline' }, justifyContent: 'space-between', mb: publicGaps.cardGrid }}
+        >
+          <KasmTypography component="h3" sx={{ fontSize: 20, fontWeight: 800, lineHeight: 1.3 }}>
+            {selectedCategory === 'All'
+              ? showFeatured
+                ? 'More Publications'
+                : 'All Publications'
+              : `${selectedCategory} Articles`}
+          </KasmTypography>
+          <Typography sx={{ fontSize: 13, fontWeight: 600, color: 'text.secondary' }}>
+            {filteredInsights.length} {filteredInsights.length === 1 ? 'article' : 'articles'}
+            {normalizedQuery ? ` matching "${searchQuery.trim()}"` : ''}
+          </Typography>
+        </Stack>
 
         {insightsPending ? (
           <InsightCardsSkeleton count={6} />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <KasmBox
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', md: '1fr 1fr', lg: 'repeat(3, 1fr)' },
+              gap: publicGaps.insightGrid,
+            }}
+          >
             {displayedInsights.map((insight) => (
               <InsightCard key={insight.id} insight={insight} />
             ))}
-          </div>
+          </KasmBox>
         )}
 
         {!insightsPending && filteredInsights.length === 0 && (
-          <div className="text-center py-16 bg-white rounded-2xl border border-dashed border-slate-300">
-            <span className="material-symbols-outlined text-4xl text-slate-400">search_off</span>
-            <p className="text-sm font-semibold text-[#131b2e] mt-2">No articles match your search criteria.</p>
-          </div>
+          <KasmBox
+            sx={{
+              ...marketingCardSx,
+              p: { xs: 4, sm: 5 },
+              textAlign: 'center',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 2,
+            }}
+          >
+            <KasmNoDataPresent
+              message="No articles match your current search or category filter."
+              variant="iconWithText"
+              height="auto"
+            />
+            {hasActiveFilters && (
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={handleResetFilters}
+                sx={{ borderRadius: '4px', px: 2.5, py: 1, fontWeight: 700, textTransform: 'none' }}
+              >
+                Show all articles
+              </Button>
+            )}
+          </KasmBox>
         )}
 
-        {/* Pagination */}
         {totalPages > 1 && (
-          <div className="flex justify-center pt-6">
-            <Pagination
-              count={totalPages}
+          <KasmBox sx={{ display: 'flex', justifyContent: 'center', pt: 3 }}>
+            <KasmPagination
               page={page}
-              onChange={(_, value) => {
+              count={totalPages}
+              pageSize={itemsPerPage}
+              totalItems={filteredInsights.length}
+              showPageSizeSelector={false}
+              onPageChange={(_event, value) => {
                 setPage(value);
                 window.scrollTo({ top: 400, behavior: 'smooth' });
               }}
-              color="primary"
+              ariaLabel="Insights pagination"
             />
-          </div>
+          </KasmBox>
         )}
-      </section>
+      </KasmBox>
 
-      {/* Daily Takes & Weekly Market Wrap Grid */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          {/* Daily Takes */}
-          <div className="lg:col-span-7 space-y-4">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-amber-500">bolt</span>
-              <h3 className="font-bold text-xl text-[#131b2e]">Daily Financial Takes</h3>
-            </div>
-            {insightsPending ? (
-              <InsightListSkeleton />
-            ) : (
-              <div className="space-y-4">
-                {dailyTakes.map((take) => (
-                  <DailyTakeCard key={take.id} insight={take} />
-                ))}
-              </div>
-            )}
-          </div>
+      <KasmBox
+        component="section"
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', lg: '7fr 5fr' },
+          gap: publicGaps.insightGrid,
+          alignItems: 'stretch',
+        }}
+      >
+        <KasmStack spacing={2}>
+          <KasmStack spacing={0.5}>
+            <KasmStack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              <KasmBox sx={{ color: 'warning.main', display: 'inline-flex' }}>
+                <KasmIcon name="zap" size={20} />
+              </KasmBox>
+              <KasmTypography component="h3" sx={{ fontWeight: 800, lineHeight: 1.3, fontSize: 20 }}>
+                Daily Financial Takes
+              </KasmTypography>
+            </KasmStack>
+            <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
+              Concise partner commentary on breaking circulars, rulings, and market shifts.
+            </Typography>
+          </KasmStack>
+          {insightsPending ? (
+            <InsightListSkeleton />
+          ) : dailyTakes.length > 0 ? (
+            <KasmStack spacing={2}>
+              {dailyTakes.map((take) => (
+                <DailyTakeCard key={take.id} insight={take} />
+              ))}
+            </KasmStack>
+          ) : (
+            <KasmBox sx={{ ...marketingCardSx, p: 3 }}>
+              <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
+                No daily takes published yet. Check back soon for quick regulatory briefs.
+              </Typography>
+            </KasmBox>
+          )}
+        </KasmStack>
+        <KasmBox sx={{ display: 'flex', flexDirection: 'column' }}>
+          <WeeklyMarketWrapCard />
+        </KasmBox>
+      </KasmBox>
 
-          {/* Weekly PDF Brief */}
-          <div className="lg:col-span-5 flex flex-col justify-between">
-            <WeeklyMarketWrapCard />
-          </div>
-        </div>
-      </section>
-
-      {/* Newsletter Subscribe Banner */}
-      <section className="max-w-4xl mx-auto px-4 sm:px-8">
+      <KasmBox component="section" sx={{ maxWidth: 896, mx: 'auto', width: '100%' }}>
         <NewsletterSubscribeForm variant="card" source="Insights Hub Bottom Banner" />
-      </section>
-    </div>
+      </KasmBox>
+    </PublicPage>
   );
 };

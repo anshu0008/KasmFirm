@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" fill="none" role="img" aria-label="KASM Governance and Institutional Heritage">
+  <defs>
+    <linearGradient id="abg" x1="0" y1="0" x2="800" y2="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#131b2e"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="520" fill="url(#abg)"/>
+  <circle cx="400" cy="240" r="210" stroke="#D4AF37" stroke-opacity="0.18" stroke-width="1.5"/>
+  <circle cx="400" cy="240" r="150" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1"/>
+  <!-- Classical institutional columns -->
+  <rect x="170" y="135" width="460" height="14" rx="3" fill="#D4AF37" fill-opacity="0.85"/>
+  <rect x="150" y="385" width="500" height="16" rx="3" fill="#e2e8f0" fill-opacity="0.22"/>
+  <rect x="180" y="401" width="440" height="10" rx="2" fill="#D4AF37" fill-opacity="0.45"/>
+  <g fill="#ffffff" fill-opacity="0.12" stroke="#93c5fd" stroke-opacity="0.3" stroke-width="1.5">
+    <rect x="215" y="160" width="48" height="215" rx="3"/>
+    <rect x="315" y="160" width="48" height="215" rx="3"/>
+    <rect x="437" y="160" width="48" height="215" rx="3"/>
+    <rect x="537" y="160" width="48" height="215" rx="3"/>
+  </g>
+  <!-- Center emblem diamond -->
+  <polygon points="400,210 448,260 400,310 352,260" fill="#00288e" stroke="#D4AF37" stroke-width="2.5"/>
+  <polygon points="400,228 430,260 400,292 370,260" fill="#D4AF37" fill-opacity="0.2"/>
+</svg>

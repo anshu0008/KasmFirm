@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { corsHeaders, json, newsletterHtml } from '../_shared/http.ts';
+import { corsHeaders, json } from '../_shared/http.ts';
+import { recordSendResult, sendToSubscribers } from '../_shared/newsletter.ts';
 
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') {
@@ -36,64 +37,31 @@ Deno.serve(async (request) => {
     .eq('id', payload.newsletterId)
     .single();
   if (newsletterError || !newsletter) return json({ error: 'Newsletter not found' }, 404);
-  if (!newsletter.subject || !newsletter.content_text) {
-    return json({ error: 'Newsletter subject and text content are required' }, 400);
+  if (newsletter.status === 'Sending') return json({ error: 'This newsletter is already being sent.' }, 409);
+  if (!newsletter.subject || (!newsletter.content_text && !newsletter.attachment_path)) {
+    return json({ error: 'A subject and either a letter body or an uploaded file are required' }, 400);
   }
 
-  const { data: subscribers, error: subscribersError } = await admin
-    .from('subscribers')
-    .select('email, unsubscribe_token')
-    .eq('status', 'Active');
-  if (subscribersError) return json({ error: 'Unable to load subscribers' }, 500);
-  if (!subscribers?.length) return json({ error: 'No active subscribers' }, 409);
-
-  await admin.from('newsletters').update({
+  // Remember the schedule so a recurring letter returns to Scheduled afterwards.
+  const { error: claimError } = await admin.from('newsletters').update({
     status: 'Sending',
     error_message: null,
     updated_at: new Date().toISOString(),
   }).eq('id', newsletter.id);
+  if (claimError) return json({ error: `Could not start sending: ${claimError.message}` }, 500);
 
-  const batch = subscribers.map((subscriber) => ({
-    from: fromEmail,
-    to: [subscriber.email],
-    subject: newsletter.subject,
-    html: newsletterHtml(newsletter, subscriber.email, subscriber.unsubscribe_token),
-  }));
+  const outcome = await sendToSubscribers(admin, newsletter, resendKey, fromEmail);
+  const { data: callerUser } = await caller.auth.getUser();
+  const update = await recordSendResult(admin, newsletter, outcome, true, callerUser?.user?.email ?? null);
 
-  const response = await fetch('https://api.resend.com/emails/batch', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${resendKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(batch),
-  });
-  const provider = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    const message = provider.message || `Resend returned ${response.status}`;
-    await admin.from('newsletters').update({
-      status: 'Failed',
-      error_message: message,
-      updated_at: new Date().toISOString(),
-    }).eq('id', newsletter.id);
-    return json({ error: message }, 502);
+  if (!outcome.ok) {
+    return json({ error: outcome.message }, outcome.reason === 'no_subscribers' ? 409 : 502);
   }
-
-  const providerBatchId = provider.id || provider.data?.[0]?.id || null;
-  const sentAt = new Date().toISOString();
-  await admin.from('newsletters').update({
-    status: 'Sent',
-    sent_at: sentAt,
-    recipient_count: subscribers.length,
-    provider_batch_id: providerBatchId,
-    updated_at: sentAt,
-  }).eq('id', newsletter.id);
-
   return json({
     success: true,
-    recipientCount: subscribers.length,
-    providerBatchId,
-    sentAt,
+    recipientCount: outcome.recipientCount,
+    failed: outcome.failed,
+    providerBatchId: outcome.providerBatchId,
+    sentAt: update.sent_at,
   });
 });

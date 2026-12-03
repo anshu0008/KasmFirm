@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" fill="none" role="img" aria-label="E-Commerce and Retail Logistics">
+  <defs>
+    <linearGradient id="ebg" x1="0" y1="0" x2="640" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#131b2e"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#ebg)"/>
+  <!-- Route arcs -->
+  <path d="M110 280 Q 320 90 530 280" stroke="#D4AF37" stroke-width="2" stroke-dasharray="6 6" fill="none" stroke-opacity="0.75"/>
+  <path d="M150 300 Q 320 160 490 300" stroke="#93c5fd" stroke-width="1.5" fill="none" stroke-opacity="0.4"/>
+  <!-- Isometric logistics cube -->
+  <polygon points="320,120 405,168 320,216 235,168" fill="#1d4ed8" stroke="#93c5fd" stroke-width="2"/>
+  <polygon points="235,168 320,216 320,304 235,256" fill="#131b2e" stroke="#60a5fa" stroke-width="2"/>
+  <polygon points="405,168 320,216 320,304 405,256" fill="#00288e" stroke="#D4AF37" stroke-width="2"/>
+  <circle cx="110" cy="280" r="9" fill="#D4AF37"/>
+  <circle cx="530" cy="280" r="9" fill="#D4AF37"/>
+</svg>

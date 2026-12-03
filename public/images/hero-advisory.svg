@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" fill="none" role="img" aria-label="KASM Chartered Accountancy Advisory">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="55%" stop-color="#131b2e"/>
+      <stop offset="100%" stop-color="#00288e"/>
+    </linearGradient>
+    <linearGradient id="towerA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e3a8a" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="goldLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#D4AF37" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#D4AF37" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#D4AF37" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="560" fill="url(#bg)"/>
+  <circle cx="640" cy="120" r="180" fill="#1d4ed8" fill-opacity="0.16"/>
+  <circle cx="170" cy="460" r="140" fill="#D4AF37" fill-opacity="0.08"/>
+  <g stroke="#ffffff" stroke-opacity="0.06" stroke-width="1">
+    <line x1="0" y1="110" x2="800" y2="110"/>
+    <line x1="0" y1="220" x2="800" y2="220"/>
+    <line x1="0" y1="330" x2="800" y2="330"/>
+    <line x1="0" y1="440" x2="800" y2="440"/>
+    <line x1="160" y1="0" x2="160" y2="560"/>
+    <line x1="320" y1="0" x2="320" y2="560"/>
+    <line x1="480" y1="0" x2="480" y2="560"/>
+    <line x1="640" y1="0" x2="640" y2="560"/>
+  </g>
+  <!-- Architectural skyline silhouette -->
+  <rect x="110" y="250" width="110" height="250" rx="4" fill="url(#towerA)" stroke="#3b82f6" stroke-opacity="0.25"/>
+  <rect x="245" y="165" width="135" height="335" rx="4" fill="#172554" stroke="#60a5fa" stroke-opacity="0.3"/>
+  <rect x="405" y="110" width="150" height="390" rx="4" fill="url(#towerA)" stroke="#D4AF37" stroke-opacity="0.45"/>
+  <rect x="580" y="210" width="115" height="290" rx="4" fill="#172554" stroke="#60a5fa" stroke-opacity="0.25"/>
+  <!-- Clean facade lines -->
+  <g stroke="#93c5fd" stroke-opacity="0.18" stroke-width="2">
+    <line x1="270" y1="200" x2="355" y2="200"/>
+    <line x1="270" y1="230" x2="355" y2="230"/>
+    <line x1="270" y1="260" x2="355" y2="260"/>
+    <line x1="270" y1="290" x2="355" y2="290"/>
+    <line x1="430" y1="150" x2="530" y2="150"/>
+    <line x1="430" y1="180" x2="530" y2="180"/>
+    <line x1="430" y1="210" x2="530" y2="210"/>
+    <line x1="430" y1="240" x2="530" y2="240"/>
+    <line x1="430" y1="270" x2="530" y2="270"/>
+    <line x1="430" y1="300" x2="530" y2="300"/>
+  </g>
+  <!-- Gold architectural crown & horizon -->
+  <rect x="405" y="110" width="150" height="4" fill="#D4AF37"/>
+  <path d="M90 420 Q 320 350 480 280 T 720 175" stroke="#D4AF37" stroke-width="2.5" stroke-linecap="round" fill="none" stroke-opacity="0.8"/>
+  <circle cx="480" cy="280" r="6" fill="#D4AF37"/>
+  <circle cx="720" cy="175" r="5" fill="#D4AF37"/>
+  <rect x="70" y="498" width="660" height="2" fill="url(#goldLine)"/>
+</svg>

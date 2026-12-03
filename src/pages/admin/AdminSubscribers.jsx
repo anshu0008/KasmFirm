@@ -1,23 +1,26 @@
 import React, { useState } from 'react';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Paper,
-  Button,
-  TextField,
-  Chip,
-  IconButton,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Snackbar,
-  Alert,
-} from '@mui/material';
+  KasmAlert,
+  KasmBox,
+  KasmButton,
+  KasmChip,
+  KasmDropdownInput,
+  KasmGrid,
+  KasmIcon,
+  KasmInput,
+  KasmModal,
+  KasmNoDataPresent,
+  KasmSectionCard,
+  KasmSnackbar,
+  KasmStack,
+  KasmTable,
+  KasmTableBody,
+  KasmTableCell,
+  KasmTableHead,
+  KasmTableRow,
+  KasmTableRowActions,
+  KasmTypography,
+} from '../../components/common/package';
 import {
   useAddSubscriber,
   useDeleteSubscriber,
@@ -26,52 +29,62 @@ import {
 } from '../../services/query/useApiQueries';
 import { validateEmailFormat } from '../../utils/emailValidator';
 import { TableSkeleton } from '../../components/ui/Skeleton';
+import { ListPagination } from '../../components/common/ListPagination';
+import { usePagedList } from '../../hooks/usePagedList';
+import { friendlyPortalError } from '../../utils/portalErrors';
 
 export const AdminSubscribers = () => {
-  const { data: subscribers = [], isPending } = useSubscribers();
+  const { data: subscribers = [], isPending, isError, error } = useSubscribers();
   const addSubscriber = useAddSubscriber();
   const toggleSubscriberStatus = useToggleSubscriberStatus();
   const deleteSubscriber = useDeleteSubscriber();
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
   const [newEmail, setNewEmail] = useState('');
   const [addModalOpen, setAddModalOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [toast, setToast] = useState({ message: '', color: 'info' });
 
-  const handleToggleStatus = async (sub) => {
-    const updated = await toggleSubscriberStatus.mutateAsync(sub.id);
-    setToastMessage(`Subscriber updated to ${updated.status}`);
+  const handleToggleStatus = async (subscriber) => {
+    try {
+      const updated = await toggleSubscriberStatus.mutateAsync(subscriber.id);
+      setToast({ message: `Subscriber updated to ${updated.status}`, color: 'info' });
+    } catch (err) {
+      setToast({ message: friendlyPortalError(err), color: 'error' });
+    }
   };
 
-  const handleDelete = async (id) => {
-    await deleteSubscriber.mutateAsync(id);
-    setToastMessage('Subscriber removed');
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      await deleteSubscriber.mutateAsync(deleteTarget.id);
+      setDeleteTarget(null);
+      setToast({ message: 'Subscriber removed', color: 'info' });
+    } catch (err) {
+      setToast({ message: friendlyPortalError(err), color: 'error' });
+    }
   };
 
-  const handleAddSubscriber = async (e) => {
-    e.preventDefault();
+  const handleAddSubscriber = async (event) => {
+    event.preventDefault();
     const check = validateEmailFormat(newEmail);
     if (!check.isValid) {
-      setToastMessage(check.error || 'Please enter a valid email address.');
+      setToast({ message: check.error || 'Please enter a valid email address.', color: 'error' });
       return;
     }
     try {
       await addSubscriber.mutateAsync({ email: check.cleanEmail, source: 'Admin Manual Add' });
-      setToastMessage(`Added ${check.cleanEmail} to subscriber list`);
+      setToast({ message: `Added ${check.cleanEmail} to subscriber list`, color: 'success' });
       setNewEmail('');
       setAddModalOpen(false);
     } catch (err) {
-      setToastMessage(err.message || 'Failed to add subscriber');
+      setToast({ message: err.message || 'Failed to add subscriber', color: 'error' });
     }
   };
 
   const handleExportCSV = () => {
     const headers = 'ID,Email,Status,Source,SubscribedAt\n';
-    const rows = subscribers
-      .map(
-        (s) =>
-          `"${s.id}","${s.email}","${s.status}","${s.source}","${s.subscribedAt}"`
-      )
-      .join('\n');
+    const rows = subscribers.map((subscriber) => `"${subscriber.id}","${subscriber.email}","${subscriber.status}","${subscriber.source}","${subscriber.subscribedAt}"`).join('\n');
     const blob = new Blob([headers + rows], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -80,193 +93,181 @@ export const AdminSubscribers = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    setToastMessage('Subscribers exported to CSV');
+    setToast({ message: 'Subscribers exported to CSV', color: 'info' });
   };
 
-  const filtered = subscribers.filter((s) =>
-    s.email.toLowerCase().includes(search.toLowerCase()) ||
-    s.source.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = subscribers.filter((subscriber) => {
+    const matchesSearch = subscriber.email.toLowerCase().includes(search.toLowerCase())
+      || subscriber.source.toLowerCase().includes(search.toLowerCase());
+    const matchesStatus = statusFilter === 'All' || subscriber.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+  const paged = usePagedList(filtered, { resetKey: `${search}|${statusFilter}` });
+  const activeCount = subscribers.filter((item) => item.status === 'Active').length;
+  const unsubscribedCount = subscribers.filter((item) => item.status === 'Unsubscribed').length;
+
+  const statusOptions = [
+    { label: `All (${subscribers.length})`, value: 'All', color: 'secondary' },
+    { label: `Active (${activeCount})`, value: 'Active', color: 'success' },
+    { label: `Unsubscribed (${unsubscribedCount})`, value: 'Unsubscribed', color: 'secondary' },
+  ];
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold text-[#131b2e] tracking-tight">
-            Newsletter Subscribers
-          </h1>
-          <p className="text-xs text-[#565e74] mt-0.5">
-            Total of {subscribers.length} subscribers enrolled in the firm's financial brief.
-          </p>
-        </div>
+    <KasmStack spacing={2} sx={{ pb: 6 }}>
+      <KasmBox sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', gap: 2 }}>
+        <KasmStack spacing={1}>
+          <KasmTypography component="h1" sx={{ fontSize: 24, fontWeight: 800 }}>Newsletter Subscribers</KasmTypography>
+          <KasmTypography variant="caption" color="text.secondary">Total of {subscribers.length} subscribers enrolled in the firm's financial brief.</KasmTypography>
+        </KasmStack>
+        <KasmStack direction="row" spacing={1}>
+          <KasmButton variant="outlined" onClick={handleExportCSV} startIcon={<KasmIcon name="download" size={16} />}>Export CSV</KasmButton>
+          <KasmButton variant="contained" onClick={() => setAddModalOpen(true)} startIcon={<KasmIcon name="user-plus" size={16} />}>Add Subscriber</KasmButton>
+        </KasmStack>
+      </KasmBox>
 
-        <div className="flex gap-2">
-          <Button
-            variant="outlined"
-            onClick={handleExportCSV}
-            className="border-slate-300 text-slate-700 text-xs font-bold"
-            startIcon={<span className="material-symbols-outlined text-sm">download</span>}
-          >
-            Export CSV
-          </Button>
-          <Button
-            variant="contained"
-            onClick={() => setAddModalOpen(true)}
-            className="bg-[#00288e] text-white font-bold text-xs px-4 py-2.5 rounded-lg shadow"
-            startIcon={<span className="material-symbols-outlined text-sm">person_add</span>}
-          >
-            Add Subscriber
-          </Button>
-        </div>
-      </div>
+      {isError && <KasmAlert severity="error">{friendlyPortalError(error)}</KasmAlert>}
 
-      {/* Search Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-[#e3e1eb] luxury-card-shadow flex items-center justify-between">
-        <div className="w-full sm:w-80">
-          <TextField
-            id="subscribers-search"
-            fullWidth
-            size="small"
-            placeholder="Search email or source..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <span className="material-symbols-outlined text-slate-400 mr-2 text-base">search</span>
-                ),
-              },
+      <KasmSectionCard>
+        <KasmStack spacing={2}>
+          <KasmBox
+            sx={{
+              display: 'flex',
+              flexDirection: { xs: 'column', md: 'row' },
+              alignItems: { md: 'center' },
+              justifyContent: 'space-between',
+              gap: 1,
             }}
-          />
-        </div>
-        <div className="text-xs text-[#565e74] font-medium hidden sm:block">
-          Active: {subscribers.filter((s) => s.status === 'Active').length} | Unsubscribed:{' '}
-          {subscribers.filter((s) => s.status === 'Unsubscribed').length}
-        </div>
-      </div>
+          >
+            <KasmBox sx={{ width: { xs: '100%', md: 288 }, flexShrink: 0 }}>
+              <KasmInput id="subscribers-search" name="subscribers-search" fullWidth size="small" placeholder="Search email or source..." value={search} onChange={(event) => setSearch(event.target.value)} startAdornment={<KasmIcon name="search" size={16} />} />
+            </KasmBox>
+            <KasmBox sx={{ width: { xs: '100%', md: 220 } }}>
+              <KasmDropdownInput
+                id="subscribers-status-filter"
+                name="statusFilter"
+                label="Filter"
+                inlineLabel
+                size="small"
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value)}
+                options={statusOptions}
+              />
+            </KasmBox>
+          </KasmBox>
 
-      {/* Subscribers Table */}
-      <Paper className="rounded-2xl border border-[#e3e1eb] overflow-hidden luxury-card-shadow">
-        <TableContainer>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>Subscriber Email</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell>Source</TableCell>
-                <TableCell>Subscription Date</TableCell>
-                <TableCell align="right">Actions</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {isPending ? (
-                <TableSkeleton rows={6} columns={5} />
-              ) : filtered.map((sub) => (
-                <TableRow key={sub.id} hover>
-                  <TableCell>
-                    <div className="font-bold text-xs sm:text-sm text-[#131b2e]">{sub.email}</div>
-                  </TableCell>
+          {isPending ? <TableSkeleton rows={6} columns={5} /> : (
+            <KasmTable minWidth={720} ariaLabel="Subscribers">
+              <KasmTableHead>
+                <KasmTableRow>
+                  <KasmTableCell header>Subscriber Email</KasmTableCell>
+                  <KasmTableCell header>Status</KasmTableCell>
+                  <KasmTableCell header>Source</KasmTableCell>
+                  <KasmTableCell header>Subscription Date</KasmTableCell>
+                  <KasmTableCell header align="right">Actions</KasmTableCell>
+                </KasmTableRow>
+              </KasmTableHead>
+              <KasmTableBody>
+                {paged.pageItems.map((subscriber) => (
+                  <KasmTableRow key={subscriber.id}>
+                    <KasmTableCell><KasmTypography variant="body2" sx={{ fontWeight: 800 }}>{subscriber.email}</KasmTypography></KasmTableCell>
+                    <KasmTableCell><KasmChip label={subscriber.status} size="small" color={subscriber.status === 'Active' ? 'success' : 'secondary'} /></KasmTableCell>
+                    <KasmTableCell><KasmTypography variant="caption" color="text.secondary">{subscriber.source}</KasmTypography></KasmTableCell>
+                    <KasmTableCell><KasmTypography variant="caption" color="text.secondary">{new Date(subscriber.subscribedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</KasmTypography></KasmTableCell>
+                    <KasmTableCell align="right">
+                      <KasmTableRowActions
+                        id={`subscriber-actions-${subscriber.id}`}
+                        items={[
+                          {
+                            id: 'toggle',
+                            label: subscriber.status === 'Active' ? 'Mark unsubscribed' : 'Reactivate',
+                            onClick: () => handleToggleStatus(subscriber),
+                          },
+                          {
+                            id: 'delete',
+                            label: 'Delete',
+                            color: 'error.main',
+                            divider: true,
+                            onClick: () => setDeleteTarget(subscriber),
+                          },
+                        ]}
+                      />
+                    </KasmTableCell>
+                  </KasmTableRow>
+                ))}
+                {filtered.length === 0 && (
+                  <KasmTableRow>
+                    <KasmTableCell colSpan={5} align="center" ellipsis={false}>
+                      <KasmNoDataPresent
+                        message="No matching subscribers."
+                        variant="iconWithText"
+                        height="auto"
+                      />
+                    </KasmTableCell>
+                  </KasmTableRow>
+                )}
+              </KasmTableBody>
+            </KasmTable>
+          )}
+          {!isPending && <ListPagination paged={paged} ariaLabel="Subscribers pagination" />}
+        </KasmStack>
+      </KasmSectionCard>
 
-                  <TableCell>
-                    <Chip
-                      label={sub.status}
-                      size="small"
-                      color={sub.status === 'Active' ? 'success' : 'default'}
-                      className="text-[11px] font-bold"
-                    />
-                  </TableCell>
+      <KasmModal
+        open={addModalOpen}
+        handleClose={() => setAddModalOpen(false)}
+        title="Enroll New Subscriber"
+        maxWidth="sm"
+        actionShow={false}
+        dialogContent={(
+          <KasmGrid size={{ xs: 12 }}>
+            <KasmBox component="form" onSubmit={handleAddSubscriber} sx={{ py: 1 }}>
+              <KasmStack spacing={2}>
+                <KasmTypography variant="caption" color="text.secondary">Manually add a verified client or partner email address to the newsletter distribution list.</KasmTypography>
+                <KasmInput id="new-subscriber-email" name="email" label="Email Address" type="email" fullWidth value={newEmail} onChange={(event) => setNewEmail(event.target.value)} placeholder="client@company.com" required />
+                <KasmStack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', pt: 1 }}>
+                  <KasmButton variant="outlined" type="button" onClick={() => setAddModalOpen(false)}>Cancel</KasmButton>
+                  <KasmButton type="submit" variant="contained" loading={addSubscriber.isPending} disabled={addSubscriber.isPending}>Enroll Subscriber</KasmButton>
+                </KasmStack>
+              </KasmStack>
+            </KasmBox>
+          </KasmGrid>
+        )}
+      />
 
-                  <TableCell>
-                    <div className="text-xs text-[#565e74]">{sub.source}</div>
-                  </TableCell>
+      <KasmModal
+        open={Boolean(deleteTarget)}
+        handleClose={() => setDeleteTarget(null)}
+        title="Remove subscriber?"
+        maxWidth="xs"
+        dialogContent={(
+          <KasmGrid size={{ xs: 12 }}>
+            <KasmStack spacing={1.5} sx={{ py: 1.5 }}>
+              <KasmTypography variant="body2">
+                Are you sure you want to permanently remove <strong>{deleteTarget?.email || 'this subscriber'}</strong> from the newsletter list?
+              </KasmTypography>
+              <KasmTypography variant="caption" color="text.secondary">
+                They will no longer receive newsletter dispatches. This cannot be undone.
+              </KasmTypography>
+            </KasmStack>
+          </KasmGrid>
+        )}
+        actions={(
+          <KasmStack direction="row" spacing={1}>
+            <KasmButton variant="outlined" onClick={() => setDeleteTarget(null)}>Cancel</KasmButton>
+            <KasmButton variant="error" onClick={confirmDelete} loading={deleteSubscriber.isPending} disabled={deleteSubscriber.isPending}>
+              Remove subscriber
+            </KasmButton>
+          </KasmStack>
+        )}
+      />
 
-                  <TableCell>
-                    <div className="text-xs text-[#565e74]">
-                      {new Date(sub.subscribedAt).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
-                    </div>
-                  </TableCell>
-
-                  <TableCell align="right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Button
-                        size="small"
-                        onClick={() => handleToggleStatus(sub)}
-                        className="text-[11px] font-bold text-[#00288e]"
-                      >
-                        {sub.status === 'Active' ? 'Mark Unsubscribed' : 'Reactivate'}
-                      </Button>
-                      <IconButton
-                        size="small"
-                        onClick={() => handleDelete(sub.id)}
-                        className="text-rose-500 hover:bg-rose-50"
-                      >
-                        <span className="material-symbols-outlined text-base">delete</span>
-                      </IconButton>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-
-              {!isPending && filtered.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={5} align="center" className="py-8 text-xs text-slate-400">
-                    No matching subscribers.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </Paper>
-
-      {/* Add Modal */}
-      <Dialog open={addModalOpen} onClose={() => setAddModalOpen(false)}>
-        <DialogTitle className="text-base font-bold text-[#131b2e]">
-          Enroll New Subscriber
-        </DialogTitle>
-        <form onSubmit={handleAddSubscriber}>
-          <DialogContent className="space-y-4">
-            <p className="text-xs text-[#565e74]">
-              Manually add a verified client or partner email address to the newsletter distribution list.
-            </p>
-            <TextField
-              id="new-subscriber-email"
-              label="Email Address"
-              type="email"
-              fullWidth
-              size="small"
-              value={newEmail}
-              onChange={(e) => setNewEmail(e.target.value)}
-              required
-            />
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setAddModalOpen(false)} className="text-xs">
-              Cancel
-            </Button>
-            <Button type="submit" variant="contained" className="bg-[#00288e] text-white text-xs font-bold">
-              Enroll Subscriber
-            </Button>
-          </DialogActions>
-        </form>
-      </Dialog>
-
-      {/* Toast */}
-      <Snackbar
-        open={Boolean(toastMessage)}
-        autoHideDuration={3000}
-        onClose={() => setToastMessage(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert severity="info" onClose={() => setToastMessage(null)}>
-          {toastMessage}
-        </Alert>
-      </Snackbar>
-    </div>
+      <KasmSnackbar
+        open={Boolean(toast.message)}
+        message={toast.message}
+        onClose={() => setToast({ message: '', color: 'info' })}
+        color={toast.color}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+      />
+    </KasmStack>
   );
 };

@@ -1,40 +1,40 @@
 import React, { useState } from 'react';
 import {
-  Dialog,
-  TextField,
-  Button,
-  MenuItem,
-  CircularProgress,
-  Alert,
-} from '@mui/material';
+  KasmAlert,
+  KasmBox,
+  KasmButton,
+  KasmDropdownInput,
+  KasmGrid,
+  KasmIcon,
+  KasmInput,
+  KasmModal,
+  KasmStack,
+  KasmTypography,
+} from './package';
 import { initialServices } from '../../data/mockData';
 import { api } from '../../services/api';
 import { validateEmailFormat, verifyClientEmailAsync } from '../../utils/emailValidator';
 import confetti from 'canvas-confetti';
 
-const Field = ({ id, labelId, label, required, children }) => (
-  <div className="space-y-1.5 min-w-0">
-    <label id={labelId} htmlFor={id} className="block text-xs font-semibold text-[#131b2e]">
-      {label}
-      {required && <span className="text-rose-600 ml-0.5" aria-hidden="true">*</span>}
-    </label>
-    {children}
-  </div>
-);
+const serviceOptions = [
+  ...initialServices.map((service) => ({
+    label: `${service.title} (${service.badge})`,
+    value: service.title,
+  })),
+  { label: 'General Financial Advisory & Other', value: 'General Financial Advisory' },
+];
 
-const compactControlSx = {
-  '& .MuiSelect-select': { fontSize: 14, lineHeight: '20px', py: '8px' },
-  '& input[type="date"]': { fontSize: 14, lineHeight: '20px', height: '20px' },
-};
-
-const SectionTitle = ({ children }) => (
-  <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#565e74]">{children}</h3>
-);
+const timeOptions = [
+  { label: 'Morning · 10 AM – 12 PM', value: '10:00 AM' },
+  { label: 'Afternoon · 2 PM – 4 PM', value: '02:00 PM' },
+  { label: 'Evening · 5 PM – 7 PM', value: '05:00 PM' },
+];
 
 export const BookConsultationModal = ({
   open,
   onClose,
   preselectedService,
+  partner = null,
 }) => {
   const [formData, setFormData] = useState({
     fullName: '',
@@ -54,8 +54,8 @@ export const BookConsultationModal = ({
   });
 
   const [loading, setLoading] = useState(false);
-  const [loadingStage, setLoadingStage] = useState(''); // 'verifying' | 'booking' | ''
-  const [success, setSuccess] = useState(false);
+  const [loadingStage, setLoadingStage] = useState('');
+  const [result, setResult] = useState(null);
   const [submitError, setSubmitError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({
     fullName: '',
@@ -88,8 +88,8 @@ export const BookConsultationModal = ({
     }
   };
 
-  const handleEmailChange = (e) => {
-    const val = e.target.value;
+  const handleEmailChange = (event) => {
+    const val = event.target.value;
     setFormData({ ...formData, email: val });
     if (emailStatus.checked || fieldErrors.email) {
       const message = applyEmailCheck(val);
@@ -101,12 +101,14 @@ export const BookConsultationModal = ({
     document.getElementById(id)?.focus();
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const name = formData.fullName.trim();
+    const phone = formData.phone.trim();
     const nextErrors = {
-      fullName: formData.fullName.trim() ? '' : 'Enter your full name.',
+      fullName: name.length >= 2 && name.length <= 120 ? '' : 'Enter your full name.',
       email: formData.email.trim() ? applyEmailCheck(formData.email) : 'Enter your email address.',
-      phone: formData.phone.trim() ? '' : 'Enter your phone number.',
+      phone: phone.length >= 7 && phone.length <= 30 ? '' : 'Enter a phone number between 7 and 30 characters.',
     };
     setFieldErrors(nextErrors);
     setSubmitError(null);
@@ -122,7 +124,6 @@ export const BookConsultationModal = ({
     setLoadingStage('verifying');
 
     try {
-      // 2. Perform verification with circular progress loader
       const verification = await verifyClientEmailAsync(formData.email);
       setEmailStatus({
         checked: true,
@@ -141,31 +142,27 @@ export const BookConsultationModal = ({
 
       setLoadingStage('booking');
 
-      // 3. Save to Database
-      await api.consultations.submit({
-        fullName: formData.fullName,
+      const ticket = await api.consultations.submit({
+        fullName: name,
         email: verification.cleanEmail,
-        phone: formData.phone,
+        phone,
         company: formData.company,
         serviceInterestedIn: formData.serviceInterestedIn,
         preferredDate: formData.preferredDate,
         preferredTime: formData.preferredTime,
         message: formData.message,
+        kind: partner ? 'personal' : 'general',
+        requestedLeaderId: partner?.id || null,
       });
 
-      // 4. Trigger EmailJS dispatch to firm
-      await api.notifications.sendConsultationEmail({
-        from_name: formData.fullName,
-        from_email: verification.cleanEmail,
-        phone: formData.phone,
-        company: formData.company,
-        service: formData.serviceInterestedIn,
-        preferred_date: formData.preferredDate,
-        preferred_time: formData.preferredTime,
-        message: formData.message,
-      });
+      // The server saved the ticket and sent the mail in one step. Demo mode has no server.
+      const notice = ticket.notice || {
+        firmSent: false,
+        clientSent: false,
+        message: 'Demo mode: the request was recorded here, but no email was sent.',
+      };
 
-      setSuccess(true);
+      setResult({ ticketId: ticket.id, ...notice });
       try {
         confetti({
           particleCount: 60,
@@ -183,7 +180,7 @@ export const BookConsultationModal = ({
   };
 
   const handleResetAndClose = () => {
-    setSuccess(false);
+    setResult(null);
     setSubmitError(null);
     setFieldErrors({ fullName: '', email: '', phone: '' });
     setEmailStatus({ checked: false, isValid: false, error: null });
@@ -201,307 +198,158 @@ export const BookConsultationModal = ({
   };
 
   const emailInvalid = emailStatus.checked && !emailStatus.isValid;
+  const emailHelper = fieldErrors.email
+    || (emailInvalid ? emailStatus.error : undefined)
+    || (emailStatus.checked && emailStatus.isValid ? 'Valid email format' : undefined);
+
+  const mailed = Boolean(result?.firmSent && result?.clientSent);
+  const dialogContent = result ? (
+    <KasmGrid size={{ xs: 12 }}>
+      <KasmStack spacing={2} sx={{ textAlign: 'center', py: 2 }}>
+        <KasmAlert severity={mailed ? 'success' : 'warning'}>
+          {mailed
+            ? `Your ${formData.serviceInterestedIn} request is open. We emailed you and the firm.`
+            : `Your request was recorded${result.ticketId ? ` as ${result.ticketId}` : ''}, but the notice could not be sent. ${result.message || ''}`}
+        </KasmAlert>
+        <KasmBox sx={{ width: 48, height: 48, borderRadius: '50%', bgcolor: 'success.light', color: 'success.main', display: 'grid', placeItems: 'center', mx: 'auto' }}>
+          <KasmIcon name="badge-check" size={24} />
+        </KasmBox>
+        <KasmTypography>
+          Thank you, <strong>{formData.fullName}</strong>. {partner
+            ? `Your request for ${partner.name} is recorded for ${formData.serviceInterestedIn}.`
+            : `The enquiry is in the open queue for ${formData.serviceInterestedIn}.`}
+        </KasmTypography>
+        <KasmStack spacing={0.5} sx={{ textAlign: 'left', p: 2, borderRadius: 1, bgcolor: 'grey.40', border: 1, borderColor: 'divider' }}>
+          <KasmTypography variant="caption"><strong>Verified Client Email:</strong> {formData.email}</KasmTypography>
+          <KasmTypography variant="caption"><strong>Contact Number:</strong> {formData.phone}</KasmTypography>
+          {formData.preferredDate && (
+            <KasmTypography variant="caption"><strong>Preferred Window:</strong> {formData.preferredDate} at {formData.preferredTime}</KasmTypography>
+          )}
+          <KasmTypography variant="caption"><strong>Ticket:</strong> {result.ticketId || 'Recorded'}{partner ? ` · for ${partner.name}` : ' · Open'}</KasmTypography>
+        </KasmStack>
+        <KasmBox>
+          <KasmButton variant="contained" onClick={handleResetAndClose}>Done</KasmButton>
+        </KasmBox>
+      </KasmStack>
+    </KasmGrid>
+  ) : (
+    <KasmGrid size={{ xs: 12 }}>
+      <KasmBox component="form" id="consultation-booking-form" onSubmit={handleSubmit} noValidate>
+        <KasmStack spacing={2}>
+          {partner && (
+            <KasmAlert severity="info">
+              You are asking for a consultation with {partner.name}. Your request goes to {partner.name} first.
+            </KasmAlert>
+          )}
+          <KasmStack spacing={2} aria-label="Your details">
+            <KasmTypography variant="caption" sx={{ fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'text.secondary' }}>
+              Your details
+            </KasmTypography>
+            <KasmGrid container columnSpacing={2} rowSpacing={2}>
+              <KasmGrid size={{ xs: 12, sm: 6 }}>
+                <KasmInput id="consultation-name-input" name="fullName" label="Full Name" required fullWidth autoComplete="name" placeholder="e.g. Vikram Mehta" value={formData.fullName} error={Boolean(fieldErrors.fullName)} helperText={fieldErrors.fullName || undefined} onChange={(event) => {
+                  const fullName = event.target.value;
+                  setFormData({ ...formData, fullName });
+                  if (fieldErrors.fullName) {
+                    setFieldErrors((current) => ({ ...current, fullName: fullName.trim() ? '' : 'Enter your full name.' }));
+                  }
+                }}
+                />
+              </KasmGrid>
+              <KasmGrid size={{ xs: 12, sm: 6 }}>
+                <KasmInput
+                  id="consultation-email-input"
+                  name="email"
+                  type="email"
+                  label="Business Email"
+                  required
+                  fullWidth
+                  autoComplete="email"
+                  placeholder="vikram@company.com"
+                  value={formData.email}
+                  onChange={handleEmailChange}
+                  onBlur={handleEmailBlur}
+                  error={emailInvalid || Boolean(fieldErrors.email)}
+                  helperText={emailHelper}
+                  endAdornment={emailStatus.checked && formData.email ? (
+                    <KasmBox sx={{ color: emailStatus.isValid ? 'success.main' : 'error.main', display: 'flex' }}>
+                      <KasmIcon name={emailStatus.isValid ? 'circle-check' : 'circle-x'} size={16} />
+                    </KasmBox>
+                  ) : null}
+                />
+              </KasmGrid>
+              <KasmGrid size={{ xs: 12, sm: 6 }}>
+                <KasmInput id="consultation-phone-input" name="phone" type="tel" label="Phone / WhatsApp" required fullWidth autoComplete="tel" placeholder="+91 98200 00000" value={formData.phone} error={Boolean(fieldErrors.phone)} helperText={fieldErrors.phone || undefined} onChange={(event) => {
+                  const phone = event.target.value;
+                  setFormData({ ...formData, phone });
+                  if (fieldErrors.phone) {
+                    setFieldErrors((current) => ({ ...current, phone: phone.trim() ? '' : 'Enter your phone number.' }));
+                  }
+                }}
+                />
+              </KasmGrid>
+              <KasmGrid size={{ xs: 12, sm: 6 }}>
+                <KasmInput id="consultation-company-input" name="company" label="Company / Enterprise" fullWidth autoComplete="organization" placeholder="e.g. Apex Technologies LLP" value={formData.company} onChange={(event) => setFormData({ ...formData, company: event.target.value })} />
+              </KasmGrid>
+            </KasmGrid>
+          </KasmStack>
+
+          <KasmStack spacing={2} aria-label="Consultation preferences">
+            <KasmTypography variant="caption" sx={{ fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'text.secondary' }}>
+              Consultation preferences
+            </KasmTypography>
+            <KasmDropdownInput
+              id="consultation-service-select"
+              name="serviceInterestedIn"
+              label="Area of Consultation"
+              value={formData.serviceInterestedIn}
+              options={serviceOptions}
+              placeholder="Select a practice area"
+              onChange={(event) => setFormData({ ...formData, serviceInterestedIn: event.target.value })}
+            />
+            <KasmGrid container columnSpacing={2} rowSpacing={2}>
+              <KasmGrid size={{ xs: 12, sm: 6 }}>
+                <KasmInput id="consultation-date-input" name="preferredDate" type="date" label="Preferred Date" fullWidth value={formData.preferredDate} onChange={(event) => setFormData({ ...formData, preferredDate: event.target.value })} />
+              </KasmGrid>
+              <KasmGrid size={{ xs: 12, sm: 6 }}>
+                <KasmDropdownInput
+                  id="consultation-time-select"
+                  name="preferredTime"
+                  label="Preferred Time Window"
+                  value={formData.preferredTime}
+                  options={timeOptions}
+                  placeholder="Select a time window"
+                  onChange={(event) => setFormData({ ...formData, preferredTime: event.target.value })}
+                />
+              </KasmGrid>
+            </KasmGrid>
+            <KasmInput id="consultation-message-input" name="message" label="Brief Description of Your Requirements" multiline minRows={3} fullWidth value={formData.message} onChange={(event) => setFormData({ ...formData, message: event.target.value })} placeholder="Share any key context, e.g. upcoming FDI inflow, pending IT scrutiny, incorporation timeline." />
+          </KasmStack>
+
+          {submitError && <KasmAlert severity="error">{submitError}</KasmAlert>}
+          <KasmButton id="consultation-submit-button" type="submit" variant="contained" fullWidth loading={loading} aria-busy={loading} startIcon={<KasmIcon name="send" size={18} />}>
+            {loading
+              ? (loadingStage === 'verifying' ? 'Verifying client email...' : 'Saving your request and sending notices...')
+              : 'Confirm Consultation Booking'}
+          </KasmButton>
+          <KasmTypography sx={{ textAlign: 'center', fontSize: 11, color: 'text.disabled', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
+            <KasmIcon name="lock" size={14} />
+            100% confidential. Governed by ICAI professional standards and non-disclosure covenants.
+          </KasmTypography>
+        </KasmStack>
+      </KasmBox>
+    </KasmGrid>
+  );
 
   return (
-    <Dialog
+    <KasmModal
       open={open}
-      onClose={handleResetAndClose}
+      handleClose={handleResetAndClose}
+      title={result ? (mailed ? 'Consultation request recorded' : 'Request recorded') : 'Schedule a Strategic Financial Advisory'}
+      secondaryHeader={result ? '' : 'Direct consultation with our Chartered Accountants on tax, audit, FEMA, or incorporation.'}
       maxWidth="sm"
-      fullWidth
-      aria-labelledby="consultation-modal-title"
-      slotProps={{
-        paper: {
-          sx: {
-            borderRadius: '20px',
-            overflow: 'hidden',
-            display: 'flex',
-            flexDirection: 'column',
-            m: { xs: 1.5, sm: 4 },
-            width: { xs: 'calc(100% - 24px)', sm: 'calc(100% - 64px)' },
-            maxHeight: { xs: 'calc(100% - 24px)', sm: 'calc(100% - 64px)' },
-          },
-        },
-      }}
-    >
-      <button
-        id="close-consultation-modal"
-        type="button"
-        onClick={handleResetAndClose}
-        className="absolute top-4 right-4 z-10 text-slate-400 hover:text-slate-700 w-9 h-9 flex items-center justify-center rounded-full hover:bg-slate-100 transition-colors"
-        aria-label="Close modal"
-      >
-        <span className="material-symbols-outlined icon-action" aria-hidden="true">close</span>
-      </button>
-
-      {success ? (
-        <div className="overflow-y-auto px-6 sm:px-8 py-10 text-center space-y-4">
-          <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
-            <span className="material-symbols-outlined icon-action" aria-hidden="true">verified</span>
-          </div>
-          <h2 id="consultation-modal-title" className="text-2xl font-bold text-[#131b2e]">
-            Consultation Request Confirmed
-          </h2>
-          <p className="text-sm text-[#444653] max-w-md mx-auto leading-relaxed">
-            Thank you, <strong>{formData.fullName}</strong>. Your consultation details for{' '}
-            <span className="text-[#00288e] font-semibold">{formData.serviceInterestedIn}</span> have been delivered directly to our Senior Partners.
-          </p>
-
-          <div className="bg-[#f4f2fc] p-4 rounded-xl text-xs text-[#565e74] text-left max-w-md mx-auto space-y-1.5 border border-[#e3e1eb]">
-            <div><strong>Verified Client Email:</strong> {formData.email}</div>
-            <div><strong>Contact Number:</strong> {formData.phone}</div>
-            {formData.preferredDate && <div><strong>Preferred Window:</strong> {formData.preferredDate} at {formData.preferredTime}</div>}
-            <div><strong>Status:</strong> Priority Review Queue (Expected reply within 24 hours)</div>
-          </div>
-          <div className="pt-4">
-            <Button
-              variant="contained"
-              onClick={handleResetAndClose}
-              className="bg-[#00288e] text-white px-8 py-2.5 rounded-lg font-semibold"
-            >
-              Done
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} noValidate className="flex flex-col min-h-0">
-          <header className="px-6 sm:px-8 pt-6 pb-5 pr-14 border-b border-[#eeedf7] bg-white">
-            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#dae2fd] text-[#00288e] text-[11px] font-bold uppercase tracking-wider mb-2.5">
-              <span className="material-symbols-outlined icon-inline" aria-hidden="true">calendar_month</span>
-              Partner Consultation
-            </div>
-            <h2 id="consultation-modal-title" className="text-xl sm:text-2xl font-bold text-[#131b2e] tracking-tight">
-              Schedule a Strategic Financial Advisory
-            </h2>
-            <p className="text-sm text-[#565e74] mt-1">
-              Direct consultation with our Chartered Accountants on tax, audit, FEMA, or incorporation.
-            </p>
-          </header>
-
-          <div className="flex-1 min-h-0 overflow-y-auto px-6 sm:px-8 py-5 space-y-6">
-            <section className="space-y-3.5" aria-label="Your details">
-              <SectionTitle>Your details</SectionTitle>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3.5 items-start">
-                <Field id="consultation-name-input" label="Full Name" required>
-                  <TextField
-                    id="consultation-name-input"
-                    className="no-label"
-                    fullWidth
-                    size="small"
-                    autoComplete="name"
-                    value={formData.fullName}
-                    onChange={(e) => {
-                      const fullName = e.target.value;
-                      setFormData({ ...formData, fullName });
-                      if (fieldErrors.fullName) {
-                        setFieldErrors((current) => ({
-                          ...current,
-                          fullName: fullName.trim() ? '' : 'Enter your full name.',
-                        }));
-                      }
-                    }}
-                    error={Boolean(fieldErrors.fullName)}
-                    helperText={fieldErrors.fullName || undefined}
-                    slotProps={{
-                      formHelperText: { className: '!mx-0 !mt-1 text-[11px] font-medium' },
-                    }}
-                    placeholder="e.g. Vikram Mehta"
-                    required
-                  />
-                </Field>
-                <Field id="consultation-email-input" label="Business Email" required>
-                  <TextField
-                    id="consultation-email-input"
-                    className="no-label"
-                    type="email"
-                    fullWidth
-                    size="small"
-                    autoComplete="email"
-                    value={formData.email}
-                    onChange={handleEmailChange}
-                    onBlur={handleEmailBlur}
-                    error={emailInvalid || Boolean(fieldErrors.email)}
-                    helperText={
-                      fieldErrors.email
-                      || (emailInvalid ? emailStatus.error : undefined)
-                      || (emailStatus.checked && emailStatus.isValid ? 'Valid email format' : undefined)
-                    }
-                    slotProps={{
-                      formHelperText: {
-                        className: `!mx-0 !mt-1 text-[11px] font-medium ${
-                          emailStatus.checked && emailStatus.isValid && !fieldErrors.email ? '!text-emerald-700' : ''
-                        }`,
-                      },
-                      input: {
-                        endAdornment: emailStatus.checked && formData.email && (
-                          <span
-                            className={`material-symbols-outlined icon-inline ${emailStatus.isValid ? 'text-emerald-600' : 'text-rose-700'}`}
-                            aria-hidden="true"
-                          >
-                            {emailStatus.isValid ? 'check_circle' : 'cancel'}
-                          </span>
-                        ),
-                      },
-                    }}
-                    placeholder="vikram@company.com"
-                    required
-                  />
-                </Field>
-                <Field id="consultation-phone-input" label="Phone / WhatsApp" required>
-                  <TextField
-                    id="consultation-phone-input"
-                    className="no-label"
-                    type="tel"
-                    fullWidth
-                    size="small"
-                    autoComplete="tel"
-                    value={formData.phone}
-                    onChange={(e) => {
-                      const phone = e.target.value;
-                      setFormData({ ...formData, phone });
-                      if (fieldErrors.phone) {
-                        setFieldErrors((current) => ({
-                          ...current,
-                          phone: phone.trim() ? '' : 'Enter your phone number.',
-                        }));
-                      }
-                    }}
-                    error={Boolean(fieldErrors.phone)}
-                    helperText={fieldErrors.phone || undefined}
-                    slotProps={{
-                      formHelperText: { className: '!mx-0 !mt-1 text-[11px] font-medium' },
-                    }}
-                    placeholder="+91 98200 00000"
-                    required
-                  />
-                </Field>
-                <Field id="consultation-company-input" label="Company / Enterprise">
-                  <TextField
-                    id="consultation-company-input"
-                    className="no-label"
-                    fullWidth
-                    size="small"
-                    autoComplete="organization"
-                    value={formData.company}
-                    onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                    placeholder="e.g. Apex Technologies LLP"
-                  />
-                </Field>
-              </div>
-            </section>
-
-            <section className="space-y-3.5" aria-label="Consultation preferences">
-              <SectionTitle>Consultation preferences</SectionTitle>
-              <Field
-                id="consultation-service-select"
-                labelId="consultation-service-label"
-                label="Area of Consultation"
-              >
-                <TextField
-                  id="consultation-service-select"
-                  className="no-label"
-                  select
-                  fullWidth
-                  size="small"
-                  sx={compactControlSx}
-                  value={formData.serviceInterestedIn}
-                  onChange={(e) => setFormData({ ...formData, serviceInterestedIn: e.target.value })}
-                  slotProps={{ select: { labelId: 'consultation-service-label' } }}
-                >
-                  {initialServices.map((service) => (
-                    <MenuItem key={service.id} value={service.title}>
-                      {service.title} ({service.badge})
-                    </MenuItem>
-                  ))}
-                  <MenuItem value="General Financial Advisory">General Financial Advisory & Other</MenuItem>
-                </TextField>
-              </Field>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3.5">
-                <Field id="consultation-date-input" label="Preferred Date">
-                  <TextField
-                    id="consultation-date-input"
-                    className="no-label"
-                    type="date"
-                    fullWidth
-                    size="small"
-                    sx={compactControlSx}
-                    value={formData.preferredDate}
-                    onChange={(e) => setFormData({ ...formData, preferredDate: e.target.value })}
-                  />
-                </Field>
-                <Field
-                  id="consultation-time-select"
-                  labelId="consultation-time-label"
-                  label="Preferred Time Window"
-                >
-                  <TextField
-                    id="consultation-time-select"
-                    className="no-label"
-                    select
-                    fullWidth
-                    size="small"
-                    sx={compactControlSx}
-                    value={formData.preferredTime}
-                    onChange={(e) => setFormData({ ...formData, preferredTime: e.target.value })}
-                    slotProps={{ select: { labelId: 'consultation-time-label' } }}
-                  >
-                    <MenuItem value="10:00 AM">Morning · 10 AM – 12 PM</MenuItem>
-                    <MenuItem value="02:00 PM">Afternoon · 2 PM – 4 PM</MenuItem>
-                    <MenuItem value="05:00 PM">Evening · 5 PM – 7 PM</MenuItem>
-                  </TextField>
-                </Field>
-              </div>
-
-              <Field id="consultation-message-input" label="Brief Description of Your Requirements">
-                <TextField
-                  id="consultation-message-input"
-                  className="no-label"
-                  multiline
-                  minRows={3}
-                  fullWidth
-                  size="small"
-                  value={formData.message}
-                  onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                  placeholder="Share any key context, e.g. upcoming FDI inflow, pending IT scrutiny, incorporation timeline."
-                />
-              </Field>
-            </section>
-          </div>
-
-          <footer className="px-6 sm:px-8 py-4 border-t border-[#eeedf7] bg-[#fbf8ff] space-y-3">
-            {submitError && <Alert severity="error">{submitError}</Alert>}
-            <Button
-              id="consultation-submit-button"
-              type="submit"
-              variant="contained"
-              fullWidth
-              disabled={loading}
-              aria-busy={loading}
-              className="bg-[#00288e] hover:bg-[#1e40af] text-white py-3 rounded-xl font-bold flex items-center justify-center gap-2"
-            >
-              {loading ? (
-                <span className="flex items-center gap-2">
-                  <CircularProgress size={18} color="inherit" />
-                  <span>
-                    {loadingStage === 'verifying'
-                      ? 'Verifying client email...'
-                      : 'Confirming booking...'}
-                  </span>
-                </span>
-              ) : (
-                <>
-                  <span className="material-symbols-outlined icon-action" aria-hidden="true">send</span>
-                  <span>Confirm Consultation Booking</span>
-                </>
-              )}
-            </Button>
-            <p className="text-center text-[11px] text-[#757785] mt-2.5 flex items-center justify-center gap-1">
-              <span className="material-symbols-outlined icon-inline" aria-hidden="true">lock</span>
-              100% confidential. Governed by ICAI professional standards and non-disclosure covenants.
-            </p>
-          </footer>
-        </form>
-      )}
-    </Dialog>
+      actionShow={false}
+      dialogContent={dialogContent}
+    />
   );
 };

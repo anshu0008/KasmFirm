@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" fill="none" role="img" aria-label="Startups and Scaleups">
+  <defs>
+    <linearGradient id="sbg" x1="0" y1="0" x2="640" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#sbg)"/>
+  <circle cx="520" cy="95" r="110" fill="#D4AF37" fill-opacity="0.12"/>
+  <g stroke="#ffffff" stroke-opacity="0.06">
+    <line x1="0" y1="100" x2="640" y2="100"/>
+    <line x1="0" y1="200" x2="640" y2="200"/>
+    <line x1="0" y1="300" x2="640" y2="300"/>
+  </g>
+  <!-- Ascending modular steps -->
+  <rect x="110" y="265" width="76" height="75" rx="6" fill="#1e40af" fill-opacity="0.55" stroke="#60a5fa" stroke-opacity="0.35"/>
+  <rect x="215" y="215" width="76" height="125" rx="6" fill="#1d4ed8" fill-opacity="0.65" stroke="#60a5fa" stroke-opacity="0.45"/>
+  <rect x="320" y="160" width="76" height="180" rx="6" fill="#00288e" stroke="#93c5fd" stroke-opacity="0.55"/>
+  <rect x="425" y="100" width="84" height="240" rx="6" fill="#172554" stroke="#D4AF37" stroke-width="2"/>
+  <path d="M125 245 L253 190 L358 138 L467 80" stroke="#D4AF37" stroke-width="3" stroke-linecap="round"/>
+  <polyline points="445,80 467,80 467,102" stroke="#D4AF37" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

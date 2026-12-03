@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" fill="none" role="img" aria-label="IT Companies and SaaS">
+  <defs>
+    <linearGradient id="itbg" x1="0" y1="0" x2="640" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#00288e"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#itbg)"/>
+  <!-- Connected network lines -->
+  <g stroke="#60a5fa" stroke-opacity="0.35" stroke-width="2">
+    <line x1="150" y1="130" x2="320" y2="200"/>
+    <line x1="490" y1="120" x2="320" y2="200"/>
+    <line x1="170" y1="290" x2="320" y2="200"/>
+    <line x1="480" y1="285" x2="320" y2="200"/>
+    <line x1="150" y1="130" x2="490" y2="120"/>
+    <line x1="170" y1="290" x2="480" y2="285"/>
+  </g>
+  <!-- Center glass pane -->
+  <rect x="240" y="140" width="160" height="120" rx="12" fill="#131b2e" stroke="#D4AF37" stroke-width="2"/>
+  <line x1="268" y1="178" x2="372" y2="178" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+  <line x1="268" y1="202" x2="352" y2="202" stroke="#60a5fa" stroke-opacity="0.7" stroke-width="3" stroke-linecap="round"/>
+  <line x1="268" y1="226" x2="332" y2="226" stroke="#D4AF37" stroke-width="3" stroke-linecap="round"/>
+  <!-- Outer nodes -->
+  <circle cx="150" cy="130" r="14" fill="#1d4ed8" stroke="#93c5fd" stroke-width="2"/>
+  <circle cx="490" cy="120" r="14" fill="#1d4ed8" stroke="#D4AF37" stroke-width="2"/>
+  <circle cx="170" cy="290" r="14" fill="#1d4ed8" stroke="#D4AF37" stroke-width="2"/>
+  <circle cx="480" cy="285" r="14" fill="#1d4ed8" stroke="#93c5fd" stroke-width="2"/>
+</svg>

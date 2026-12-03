@@ -1,36 +1,34 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Button } from '@mui/material';
+import { KasmBox, KasmButton, KasmIcon, KasmStack, KasmTypography } from '../common/package';
 
-export const PermissionGuard = ({ permission, children, fallbackTo = '/admin/insights' }) => {
+export const PermissionGuard = ({ permission, anyOf, children, fallbackTo = '/admin/insights' }) => {
   const { hasPermission, isLoading, user } = useAuth();
+  const allowed = anyOf?.length
+    ? anyOf.some((item) => hasPermission(item))
+    : hasPermission(permission);
 
   if (isLoading) {
     return null;
   }
 
-  if (!hasPermission(permission)) {
+  if (!allowed) {
     return (
-      <div className="p-8 max-w-2xl mx-auto text-center space-y-4 bg-white rounded-2xl border border-slate-200 luxury-card-shadow mt-8">
-        <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
-          <span className="material-symbols-outlined text-2xl">lock</span>
-        </div>
-        <h2 className="text-xl font-bold text-[#131b2e]">Restricted Module Access</h2>
-        <p className="text-xs text-[#565e74] leading-relaxed">
-          Your active role (<strong>{user?.role || 'Associate CA'}</strong>) does not have permission to access this portal section (<code>{permission}</code>).
-        </p>
-        <div className="pt-2">
-          <Button
-            variant="contained"
-            component={Link}
-            to={fallbackTo}
-            className="bg-[#00288e] text-white text-xs font-bold px-4 py-2"
-          >
+      <KasmStack spacing={2} sx={{ p: 4, maxWidth: 640, mx: 'auto', mt: 4, textAlign: 'center', border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper' }}>
+        <KasmBox sx={{ width: 48, height: 48, borderRadius: '50%', bgcolor: 'error.light', color: 'error.dark', display: 'grid', placeItems: 'center', mx: 'auto' }}>
+          <KasmIcon name="lock" size={24} />
+        </KasmBox>
+        <KasmTypography variant="h3" component="h2">Restricted Module Access</KasmTypography>
+        <KasmTypography variant="caption" color="text.secondary">
+          Your active role ({user?.role || 'Associate CA'}) does not have permission to access this portal section.
+        </KasmTypography>
+        <KasmBox>
+          <KasmButton variant="contained" component={Link} to={fallbackTo}>
             Go to Allowed Workspace
-          </Button>
-        </div>
-      </div>
+          </KasmButton>
+        </KasmBox>
+      </KasmStack>
     );
   }
 

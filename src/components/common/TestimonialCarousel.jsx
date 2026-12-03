@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { Box, Card, IconButton, Stack, Typography } from '@mui/material';
+import { KasmIcon } from './package/components/KasmIcon';
 import { testimonials } from '../../data/mockData';
-import { SurfaceCard } from '../ui/SurfaceCard';
+import { marketingCardSx } from '../layout/publicRhythm';
 
 export const TestimonialCarousel = () => {
   const [index, setIndex] = useState(0);
@@ -22,87 +24,153 @@ export const TestimonialCarousel = () => {
   };
 
   return (
-    <SurfaceCard
-      as="section"
-      className="lg:col-span-7 p-6 sm:p-8 relative flex flex-col"
+    <Card
+      elevation={0}
+      component="section"
       aria-roledescription="carousel"
       aria-label="Client comments"
       onKeyDown={handleKeyDown}
+      sx={{
+        ...marketingCardSx,
+        p: { xs: 3, sm: 4 },
+        position: 'relative',
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+      }}
     >
-      <span
-        className="material-symbols-outlined text-5xl text-[#dae2fd] absolute top-5 right-5 pointer-events-none select-none"
+      <Box
+        sx={{
+          position: 'absolute',
+          top: 20,
+          right: 20,
+          color: 'secondary.light',
+          pointerEvents: 'none',
+          opacity: 0.9,
+        }}
         aria-hidden="true"
       >
-        format_quote
-      </span>
+        <KasmIcon name="quote" size={48} />
+      </Box>
 
-      <blockquote className="relative z-10 m-0 min-h-[19rem] sm:min-h-[11.5rem] pr-14">
-        <p
-          className="text-sm sm:text-base text-[#131b2e] italic leading-relaxed font-medium"
+      <Box
+        component="blockquote"
+        sx={{
+          position: 'relative',
+          zIndex: 1,
+          m: 0,
+          minHeight: { xs: '19rem', sm: '11.5rem' },
+          pr: 7,
+        }}
+      >
+        <Typography
+          sx={{
+            fontSize: { xs: 14, sm: 16 },
+            color: 'text.primary',
+            fontStyle: 'italic',
+            lineHeight: 1.7,
+            fontWeight: 500,
+          }}
           aria-live="polite"
           aria-atomic="true"
         >
           “{item.quote}”
-        </p>
-      </blockquote>
+        </Typography>
+      </Box>
 
-      <div className="relative z-10 mt-6 flex items-center gap-4 min-h-[4.75rem]">
-        <div
-          className="w-12 h-12 rounded-full bg-[#00288e] text-white font-bold flex items-center justify-center text-sm shrink-0"
+      <Stack
+        direction="row"
+        spacing={2}
+        sx={{ position: 'relative', zIndex: 1, mt: 3, alignItems: 'center', minHeight: '4.75rem' }}
+      >
+        <Box
+          sx={{
+            width: 48,
+            height: 48,
+            borderRadius: '50%',
+            bgcolor: 'primary.main',
+            color: 'primary.contrastText',
+            fontWeight: 800,
+            display: 'grid',
+            placeItems: 'center',
+            fontSize: 14,
+            flexShrink: 0,
+          }}
           aria-hidden="true"
         >
           {item.initials}
-        </div>
-        <div className="min-w-0">
-          <div className="font-bold text-base text-[#131b2e]">{item.name}</div>
-          <div className="text-xs text-[#565e74]">{item.role}</div>
-          <div className="text-[11px] text-[#757785]">{item.location}</div>
-        </div>
-      </div>
+        </Box>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography sx={{ fontWeight: 800, fontSize: 16 }}>{item.name}</Typography>
+          <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{item.role}</Typography>
+          <Typography sx={{ fontSize: 11, color: 'text.disabled' }}>{item.location}</Typography>
+        </Box>
+      </Stack>
 
-      <div className="relative z-10 mt-6 pt-4 border-t border-[#eeedf7] flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => show(index - 1)}
-            className="w-9 h-9 rounded-lg border border-[#e3e1eb] text-[#00288e] inline-flex items-center justify-center hover:border-[#00288e] hover:bg-[#f4f2fc]"
-            aria-label="Previous comment"
-          >
-            <span className="material-symbols-outlined icon-action" aria-hidden="true">chevron_left</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => show(index + 1)}
-            className="w-9 h-9 rounded-lg border border-[#e3e1eb] text-[#00288e] inline-flex items-center justify-center hover:border-[#00288e] hover:bg-[#f4f2fc]"
-            aria-label="Next comment"
-          >
-            <span className="material-symbols-outlined icon-action" aria-hidden="true">chevron_right</span>
-          </button>
-          <span className="text-xs font-semibold text-[#565e74] tabular-nums pl-1" aria-hidden="true">
+      <Box
+        sx={{
+          position: 'relative',
+          zIndex: 1,
+          mt: 'auto',
+          pt: 2,
+          borderTop: 1,
+          borderColor: 'divider',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 2,
+        }}
+      >
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <IconButton aria-label="Previous comment" onClick={() => show(index - 1)} size="small">
+            <KasmIcon name="chevron-left" size={20} />
+          </IconButton>
+          <IconButton aria-label="Next comment" onClick={() => show(index + 1)} size="small">
+            <KasmIcon name="chevron-right" size={20} />
+          </IconButton>
+          <Typography sx={{ fontSize: 12, fontWeight: 700, color: 'text.secondary', pl: 0.5 }} aria-hidden="true">
             {index + 1} / {count}
-          </span>
-        </div>
+          </Typography>
+        </Stack>
 
-        <div className="flex items-center" role="group" aria-label="Comment position">
+        <Stack direction="row" spacing={0} role="group" aria-label="Comment position" sx={{ alignItems: 'center' }}>
           {testimonials.map((testimonial, dotIndex) => {
             const active = dotIndex === index;
             return (
-              <button
+              <Box
                 key={testimonial.id}
+                component="button"
                 type="button"
                 onClick={() => show(dotIndex)}
-                className="w-6 h-6 inline-flex items-center justify-center rounded-full"
                 aria-label={`Show comment ${dotIndex + 1} of ${count}, ${testimonial.name}`}
                 aria-current={active ? 'true' : undefined}
+                sx={{
+                  width: 24,
+                  height: 24,
+                  border: 0,
+                  background: 'none',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  p: 0,
+                }}
               >
-                <span
-                  className={`block rounded-full ${active ? 'w-5 h-2 bg-[#00288e]' : 'w-2 h-2 bg-[#c4c5d5]'}`}
+                <Box
+                  sx={{
+                    display: 'block',
+                    borderRadius: 999,
+                    bgcolor: active ? 'primary.main' : 'action.disabledBackground',
+                    width: active ? 20 : 8,
+                    height: 8,
+                    transition: 'width 0.2s ease, background-color 0.2s ease',
+                  }}
                 />
-              </button>
+              </Box>
             );
           })}
-        </div>
-      </div>
-    </SurfaceCard>
+        </Stack>
+      </Box>
+    </Card>
   );
 };

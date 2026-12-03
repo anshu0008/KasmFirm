@@ -1,0 +1,12 @@
+---
+description: During development, change code and explain it. Do not run checks unless asked.
+alwaysApply: true
+---
+
+# Development workflow
+
+During feature work, stay on the code change, the reasoning, and a short enhancement note.
+
+Do not run lint, unit tests, production builds, preview servers, or browser checks unless the user asks for that check. Do not add test files or verification scripts as part of an ordinary change.
+
+When a change depends on something only the user can do, such as applying a SQL migration or setting an environment variable, say that step plainly and stop there.

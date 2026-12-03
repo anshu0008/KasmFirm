@@ -1,9 +1,16 @@
 # KASM & Co. Portal — Product and Engineering Context
 
-**Status:** Foundation hardening  
+**Status:** Pre-release hardened (MUI-only, Resend Edge Functions, fail-closed prod)  
 **Document owner:** Product and engineering leads  
-**Last reviewed:** 12 October 2026  
+**Last reviewed:** 4 December 2026  
 **Authority:** This document describes implemented behavior and approved target architecture. Code and migrations must be changed together when this contract changes.
+
+## Quick Context Map (Read Only What You Need)
+
+- **Public website UI & routes:** `src/pages/public/CONTEXT.md`
+- **Admin portal, `Kasm*` components & workflows:** `src/pages/admin/CONTEXT.md`
+- **API facade, React Query & Supabase client:** `src/services/CONTEXT.md`
+- **Supabase migrations, RLS, Edge Functions & Resend email:** `supabase/CONTEXT.md`
 
 ## 1. Product purpose
 
@@ -113,7 +120,7 @@ Identity is the Supabase Auth user UUID. `staff_members.auth_user_id` is unique 
 Browser
   ├─ React public/admin SPA
   ├─ Supabase anon client
-  └─ EmailJS public notification client (temporary)
+  └─ Edge Functions (Resend)
          │
          ▼
 Supabase
@@ -122,7 +129,7 @@ Supabase
   ├─ Storage policies
   └─ Edge Functions
        ├─ newsletter-broadcast → Resend
-       ├─ newsletter-test → Resend
+       ├─ newsletter-scheduler → Resend
        └─ unsubscribe
 ```
 
@@ -212,7 +219,7 @@ Canonical firm identity, leadership names, offices, telephone numbers, and email
 
 - SPA rendering limits dynamic article SEO. Prerender/SSR is a follow-up architecture decision.
 - The shared vendor/application entry chunk remains approximately 854 kB minified (259 kB gzip); route pages are split, but MUI and shared dependencies require a later bundle-budget pass.
-- EmailJS remains browser-driven and should move behind an Edge Function before sensitive notification templates are expanded.
+- Enquiry, claim, reject, and newsletter mail are sent by Edge Functions.
 - Automatic scheduling requires Supabase Cron/queue design; a `Scheduled` value alone does not send/publish.
 - Resend webhooks and verifiable delivery analytics are not yet part of the foundation.
 - The testimonial carousel, client portal, payments, WhatsApp, document exchange, and AI features are future work, not current functionality.

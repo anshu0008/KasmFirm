@@ -49,6 +49,7 @@ export const supabaseClientManager = {
           autoRefreshToken: true,
           detectSessionInUrl: true,
           storageKey: 'kasm-supabase-auth',
+          storage: typeof window === 'undefined' ? undefined : window.sessionStorage,
         },
       });
       currentConfig = config;

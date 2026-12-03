@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" fill="none" role="img" aria-label="Manufacturing and Heavy Industry">
+  <defs>
+    <linearGradient id="mbg" x1="0" y1="0" x2="640" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#mbg)"/>
+  <!-- Precision industrial silhouette -->
+  <path d="M90 320 V190 L190 230 V190 L290 230 V190 L390 230 V320 Z" fill="#1e3a8a" fill-opacity="0.7" stroke="#60a5fa" stroke-opacity="0.45" stroke-width="2"/>
+  <rect x="420" y="120" width="90" height="200" rx="4" fill="#172554" stroke="#D4AF37" stroke-opacity="0.55" stroke-width="2"/>
+  <line x1="70" y1="320" x2="570" y2="320" stroke="#D4AF37" stroke-width="2.5"/>
+  <!-- Concentric precision rings -->
+  <circle cx="465" cy="195" r="30" stroke="#D4AF37" stroke-width="2.5"/>
+  <circle cx="465" cy="195" r="12" fill="#D4AF37" fill-opacity="0.8"/>
+  <g fill="#93c5fd" fill-opacity="0.25">
+    <rect x="120" y="255" width="36" height="36" rx="3"/>
+    <rect x="180" y="255" width="36" height="36" rx="3"/>
+    <rect x="240" y="255" width="36" height="36" rx="3"/>
+    <rect x="300" y="255" width="36" height="36" rx="3"/>
+  </g>
+</svg>

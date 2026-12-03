@@ -1,9 +1,27 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Button, IconButton, Menu, MenuItem } from '@mui/material';
+import {
+  KasmBox,
+  KasmButton,
+  KasmIcon,
+  KasmIconButton,
+  KasmMenus,
+  KasmStack,
+  KasmTypography,
+} from '../common/package';
 import { useAuth } from '../../context/AuthContext';
 import { useConsultationModal } from '../../context/ConsultationModalContext';
 import { initialServices } from '../../data/mockData';
+import { publicColumnSx } from './publicRhythm';
+import { ThemeModeToggle } from './PortalMark';
+
+const navLinks = [
+  { label: 'Home', path: '/' },
+  { label: 'About', path: '/about' },
+  { label: 'Services', path: '/services', hasDropdown: true },
+  { label: 'Insights', path: '/insights' },
+  { label: 'Contact', path: '/contact' },
+];
 
 export const Navbar = () => {
   const location = useLocation();
@@ -15,245 +33,441 @@ export const Navbar = () => {
   const [servicesAnchorEl, setServicesAnchorEl] = useState(null);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
-    };
+    const handleScroll = () => setScrolled(window.scrollY > 20);
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const navLinks = [
-    { label: 'Home', path: '/' },
-    { label: 'About', path: '/about' },
-    { label: 'Services', path: '/services', hasDropdown: true },
-    { label: 'Insights', path: '/insights' },
-    { label: 'Contact', path: '/contact' },
+  const handleServicesClose = () => setServicesAnchorEl(null);
+
+  const serviceMenuItems = [
+    ...initialServices.map((srv) => ({
+      id: srv.id,
+      content: (
+        <KasmBox sx={{ pl: 0.5 }}>
+          <KasmTypography sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary' }}>
+            {srv.title}
+          </KasmTypography>
+          <KasmTypography sx={{ fontSize: 11, color: 'text.disabled' }}>{srv.badge}</KasmTypography>
+        </KasmBox>
+      ),
+      icon: (
+        <KasmBox
+          sx={{
+            width: 34,
+            height: 34,
+            borderRadius: 1,
+            bgcolor: 'secondary.light',
+            color: 'primary.main',
+            display: 'grid',
+            placeItems: 'center',
+            flexShrink: 0,
+          }}
+        >
+          <KasmIcon name={srv.iconName} size={17} />
+        </KasmBox>
+      ),
+      onClick: () => {
+        handleServicesClose();
+        navigate(`/services/${srv.slug}`);
+      },
+    })),
+    {
+      id: 'services-all',
+      divider: false,
+      content: (
+        <KasmTypography
+          sx={{
+            fontSize: 12,
+            fontWeight: 800,
+            color: 'primary.main',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 0.5,
+            width: '100%',
+            justifyContent: 'center',
+          }}
+        >
+          View All 8 Practice Areas
+          <KasmIcon name="arrow-right" size={14} />
+        </KasmTypography>
+      ),
+      onClick: () => {
+        handleServicesClose();
+        navigate('/services');
+      },
+    },
   ];
-
-  const handleServicesClick = (event) => {
-    setServicesAnchorEl(event.currentTarget);
-  };
-
-  const handleServicesClose = () => {
-    setServicesAnchorEl(null);
-  };
-
-  const handleSelectService = (slug) => {
-    handleServicesClose();
-    navigate(`/services/${slug}`);
-  };
 
   return (
     <>
-      {/* Top Pre-Header Bar */}
-      <div className="bg-[#131b2e] text-slate-300 text-xs py-2 px-4 sm:px-8 border-b border-slate-800">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
-          <div className="flex items-center gap-4 text-[11px] sm:text-xs">
-            <span className="flex items-center gap-1">
-              <span className="material-symbols-outlined icon-inline text-[#D4AF37]" aria-hidden="true">verified</span>
-              ICAI Registered Firm (FRN: 148920W)
-            </span>
-            <span className="hidden md:inline-block text-slate-500">•</span>
-            <span className="hidden md:flex items-center gap-1">
-              <span className="material-symbols-outlined icon-inline text-[#3755c3]" aria-hidden="true">location_on</span>
-              Mumbai | Navi Mumbai | Thane
-            </span>
-          </div>
+      <KasmBox
+        sx={{
+          bgcolor: '#131b2e',
+          color: 'rgba(203, 213, 225, 0.95)',
+          py: 1,
+          borderBottom: '1px solid',
+          borderColor: 'rgba(51, 65, 85, 0.9)',
+        }}
+      >
+        <KasmStack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1}
+          sx={{
+            ...publicColumnSx,
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}
+        >
+          <KasmStack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
+            <KasmStack direction="row" spacing={0.5} sx={{ alignItems: 'center', fontSize: { xs: 11, sm: 12 } }}>
+              <KasmIcon name="badge-check" size={14} />
+              <KasmTypography component="span" sx={{ fontSize: 'inherit', color: 'inherit' }}>
+                ICAI Registered Firm (FRN: 148920W)
+              </KasmTypography>
+            </KasmStack>
+            <KasmTypography
+              component="span"
+              sx={{ display: { xs: 'none', md: 'inline' }, color: 'rgba(100,116,139,1)', fontSize: 12 }}
+            >
+              •
+            </KasmTypography>
+            <KasmStack
+              direction="row"
+              spacing={0.5}
+              sx={{ alignItems: 'center', display: { xs: 'none', md: 'flex' }, fontSize: 12 }}
+            >
+              <KasmIcon name="map-pin" size={14} />
+              <KasmTypography component="span" sx={{ fontSize: 'inherit', color: 'inherit' }}>
+                Civil Lines | Shankar Nagar | VIP Road
+              </KasmTypography>
+            </KasmStack>
+          </KasmStack>
 
-          <div className="flex items-center gap-4 text-[11px] sm:text-xs">
-            <a href="tel:+912248900123" className="hover:text-white transition-colors flex items-center gap-1">
-              <span className="material-symbols-outlined icon-inline" aria-hidden="true">call</span>
-              +91 (022) 4890-0123
-            </a>
-            <span className="text-slate-600">|</span>
+          <KasmStack direction="row" spacing={1.5} sx={{ alignItems: 'center', fontSize: { xs: 11, sm: 12 } }}>
+            <KasmBox
+              component="a"
+              href="tel:+9177148900123"
+              sx={{
+                color: 'inherit',
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 0.5,
+                '&:hover': { color: 'common.white' },
+              }}
+            >
+              <KasmIcon name="phone" size={14} />
+              +91 (0771) 4890-0123
+            </KasmBox>
+            <KasmTypography component="span" sx={{ color: 'rgba(71,85,105,1)', fontSize: 'inherit' }}>
+              |
+            </KasmTypography>
             {isAuthenticated ? (
-              <div className="flex items-center gap-2">
-                <Link
+              <KasmStack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                <KasmBox
+                  component={Link}
                   to="/admin"
-                  className="bg-[#00288e] text-white px-2.5 py-0.5 rounded font-semibold hover:bg-[#1e40af] transition-colors flex items-center gap-1"
+                  sx={{
+                    bgcolor: 'primary.main',
+                    color: 'primary.contrastText',
+                    px: 1.25,
+                    py: 0.25,
+                    borderRadius: 0.5,
+                    fontWeight: 700,
+                    fontSize: 'inherit',
+                    textDecoration: 'none',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 0.5,
+                    '&:hover': { bgcolor: 'primary.dark' },
+                  }}
                 >
-                  <span className="material-symbols-outlined icon-inline" aria-hidden="true">dashboard</span>
-                  Admin Dashboard ({user?.name.split(' ')[0]})
-                </Link>
-                <button
+                  <KasmIcon name="layout-dashboard" size={14} />
+                  Admin Dashboard ({user?.name?.split(' ')[0]})
+                </KasmBox>
+                <KasmBox
+                  component="button"
+                  type="button"
                   onClick={logout}
-                  className="text-slate-400 hover:text-rose-400 text-[11px]"
                   title="Sign out"
+                  sx={{
+                    border: 0,
+                    background: 'none',
+                    color: 'rgba(148,163,184,1)',
+                    fontSize: 11,
+                    cursor: 'pointer',
+                    p: 0,
+                    '&:hover': { color: 'error.light' },
+                  }}
                 >
                   Logout
-                </button>
-              </div>
+                </KasmBox>
+              </KasmStack>
             ) : (
-              <Link
+              <KasmBox
+                component={Link}
                 to="/admin/login"
-                className="text-slate-400 hover:text-slate-200 transition-colors flex items-center gap-1"
+                sx={{
+                  color: 'rgba(148,163,184,1)',
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 0.5,
+                  '&:hover': { color: 'rgba(226,232,240,1)' },
+                }}
               >
-                <span className="material-symbols-outlined icon-inline" aria-hidden="true">lock</span>
+                <KasmIcon name="lock" size={14} />
                 Employee & Admin Portal
-              </Link>
+              </KasmBox>
             )}
-          </div>
-        </div>
-      </div>
+          </KasmStack>
+        </KasmStack>
+      </KasmBox>
 
-      {/* Main Sticky Header */}
-      <header
-        className={`sticky top-0 z-40 transition-all duration-200 ${
-          scrolled ? 'bg-white/95 backdrop-blur-md shadow-sm py-3' : 'bg-[#fbf8ff] py-4'
-        } border-b border-[#e3e1eb]`}
+      <KasmBox
+        component="header"
+        sx={(theme) => ({
+          position: 'sticky',
+          top: 0,
+          zIndex: 40,
+          transition: 'background-color 0.2s ease, box-shadow 0.2s ease, padding 0.2s ease',
+          py: scrolled ? 1.5 : 2,
+          borderBottom: '1px solid',
+          borderColor: 'divider',
+          bgcolor: scrolled
+            ? theme.palette.mode === 'dark'
+              ? 'rgba(14,20,36,0.92)'
+              : 'rgba(255,255,255,0.95)'
+            : 'background.default',
+          backdropFilter: scrolled ? 'blur(12px)' : 'none',
+          boxShadow: scrolled ? '0 1px 8px rgba(15,23,42,0.06)' : 'none',
+        })}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 flex items-center justify-between">
-          {/* Brand Logo */}
-          <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl bg-[#00288e] text-white flex items-center justify-center font-bold text-xl shadow-md border-t border-white/20">
+        <KasmStack
+          direction="row"
+          spacing={2}
+          sx={{
+            ...publicColumnSx,
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <KasmBox
+            component={Link}
+            to="/"
+            sx={{ display: 'flex', alignItems: 'center', gap: 1.5, textDecoration: 'none', minWidth: 0 }}
+          >
+            <KasmBox
+              sx={{
+                width: 40,
+                height: 40,
+                borderRadius: 1.5,
+                bgcolor: 'primary.main',
+                color: 'primary.contrastText',
+                display: 'grid',
+                placeItems: 'center',
+                fontWeight: 800, lineHeight: 1.3,
+                fontSize: 20,
+                boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2)',
+                flexShrink: 0,
+              }}
+            >
               K
-            </div>
-            <div>
-              <div className="font-extrabold text-lg sm:text-xl text-[#131b2e] tracking-tight flex items-center gap-1">
-                KASM <span className="text-[#00288e] font-medium">&</span> CO.
-              </div>
-              <div className="text-[10px] uppercase font-bold tracking-widest text-[#565e74] -mt-1">
+            </KasmBox>
+            <KasmBox sx={{ minWidth: 0 }}>
+              <KasmTypography
+                sx={{
+                  fontWeight: 800,
+                  fontSize: { xs: 16, sm: 18 },
+                  letterSpacing: '-0.02em',
+                  color: 'secondary.main',
+                  lineHeight: 1.1,
+                }}
+              >
+                KASM{' '}
+                <KasmBox component="span" sx={{ color: 'primary.main', fontWeight: 500 }}>
+                  &
+                </KasmBox>{' '}
+                CO.
+              </KasmTypography>
+              <KasmTypography
+                sx={{
+                  fontSize: 10,
+                  fontWeight: 800,
+                  letterSpacing: '0.14em',
+                  textTransform: 'uppercase',
+                  color: 'text.secondary',
+                  mt: '-2px',
+                }}
+              >
                 Chartered Accountants
-              </div>
-            </div>
-          </Link>
+              </KasmTypography>
+            </KasmBox>
+          </KasmBox>
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-8">
+          <KasmBox
+            component="nav"
+            sx={{ display: { xs: 'none', lg: 'flex' }, alignItems: 'center', gap: 4 }}
+          >
             {navLinks.map((link) => {
-              const isActive = location.pathname === link.path || (link.path !== '/' && location.pathname.startsWith(link.path));
+              const isActive =
+                location.pathname === link.path ||
+                (link.path !== '/' && location.pathname.startsWith(link.path));
+
               if (link.hasDropdown) {
                 return (
-                  <div key={link.path} className="relative">
-                    <button
+                  <KasmBox key={link.path}>
+                    <KasmBox
+                      component="button"
                       id="navbar-services-dropdown"
-                      onClick={handleServicesClick}
-                      className={`flex items-center gap-1 text-sm font-semibold transition-colors ${
-                        isActive ? 'text-[#00288e]' : 'text-[#444653] hover:text-[#00288e]'
-                      }`}
+                      type="button"
+                      onClick={(event) => setServicesAnchorEl(event.currentTarget)}
+                      sx={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 0.5,
+                        border: 0,
+                        background: 'none',
+                        cursor: 'pointer',
+                        p: 0,
+                        fontSize: 14,
+                        fontWeight: 700,
+                        color: isActive ? 'primary.main' : 'text.primary',
+                        '&:hover': { color: 'primary.main' },
+                      }}
                     >
-                      <span>Services</span>
-                      <span className="material-symbols-outlined icon-inline" aria-hidden="true">keyboard_arrow_down</span>
-                    </button>
-                    <Menu
+                      Services
+                      <KasmIcon name="chevron-down" size={16} />
+                    </KasmBox>
+                    <KasmMenus
+                      id="navbar-services-menu"
                       anchorEl={servicesAnchorEl}
                       open={Boolean(servicesAnchorEl)}
                       onClose={handleServicesClose}
-                      slotProps={{
-                        paper: {
-                          style: {
-                            width: 320,
-                            borderRadius: 12,
-                            marginTop: 8,
-                            boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
-                          },
-                        },
-                      }}
-                    >
-                      <div className="px-4 py-2 text-xs font-bold uppercase text-[#565e74] border-b border-slate-100">
-                        Practice Capabilities
-                      </div>
-                      {initialServices.map((srv) => (
-                        <MenuItem
-                          key={srv.id}
-                          onClick={() => handleSelectService(srv.slug)}
-                          className="py-2.5 flex items-center gap-3 text-sm hover:bg-[#f4f2fc]"
-                        >
-                          <span className="material-symbols-outlined icon-inline text-[#00288e]" aria-hidden="true">
-                            {srv.iconName}
-                          </span>
-                          <div>
-                            <div className="font-semibold text-xs text-[#131b2e]">{srv.title}</div>
-                            <div className="text-[11px] text-[#757785] line-clamp-1">{srv.badge}</div>
-                          </div>
-                        </MenuItem>
-                      ))}
-                      <div className="p-2 border-t border-slate-100 bg-[#f8f9ff]">
-                        <Link
-                          to="/services"
-                          onClick={handleServicesClose}
-                          className="text-xs font-bold text-[#00288e] hover:underline flex items-center justify-center gap-1"
-                        >
-                          View All 8 Practice Areas
-                          <span className="material-symbols-outlined icon-inline" aria-hidden="true">arrow_forward</span>
-                        </Link>
-                      </div>
-                    </Menu>
-                  </div>
+                      items={serviceMenuItems}
+                      elevation={3}
+                    />
+                  </KasmBox>
                 );
               }
 
               return (
-                <Link
+                <KasmTypography
                   key={link.path}
+                  component={Link}
                   to={link.path}
-                  className={`text-sm font-semibold transition-colors relative py-1 ${
-                    isActive
-                      ? 'text-[#00288e] after:content-[""] after:absolute after:bottom-0 after:left-0 after:w-full after:h-0.5 after:bg-[#00288e]'
-                      : 'text-[#444653] hover:text-[#00288e]'
-                  }`}
+                  sx={{
+                    fontSize: 14,
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                    color: isActive ? 'primary.main' : 'text.primary',
+                    position: 'relative',
+                    py: 0.5,
+                    '&:hover': { color: 'primary.main' },
+                    ...(isActive && {
+                      '&::after': {
+                        content: '""',
+                        position: 'absolute',
+                        left: 0,
+                        bottom: 0,
+                        width: '100%',
+                        height: 2,
+                        bgcolor: 'primary.main',
+                      },
+                    }),
+                  }}
                 >
                   {link.label}
-                </Link>
+                </KasmTypography>
               );
             })}
-          </nav>
+          </KasmBox>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Button
+          <KasmStack direction="row" spacing={{ xs: 1, sm: 1.5 }} sx={{ alignItems: 'center' }}>
+            <ThemeModeToggle />
+            <KasmButton
               id="navbar-book-consultation-btn"
               variant="contained"
+              size="small"
               onClick={() => openConsultation()}
-              className="bg-[#00288e] hover:bg-[#1e40af] text-white text-xs font-bold px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg shadow-sm"
-              startIcon={<span className="material-symbols-outlined icon-action" aria-hidden="true">calendar_add_on</span>}
+              startIcon={<KasmIcon name="calendar-plus" size={16} />}
             >
-              <span className="sm:hidden">Consult</span>
-              <span className="hidden sm:inline">Book Consultation</span>
-            </Button>
-            <div className="lg:hidden">
-              <IconButton
+              <KasmBox component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>
+                Consult
+              </KasmBox>
+              <KasmBox component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+                Book Consultation
+              </KasmBox>
+            </KasmButton>
+            <KasmBox sx={{ display: { xs: 'block', lg: 'none' } }}>
+              <KasmIconButton
                 id="mobile-menu-toggle-btn"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="text-[#131b2e]"
                 aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
                 aria-expanded={mobileMenuOpen}
                 aria-controls="mobile-navigation"
               >
-                <span className="material-symbols-outlined icon-action" aria-hidden="true">
-                  {mobileMenuOpen ? 'close' : 'menu'}
-                </span>
-              </IconButton>
-            </div>
-          </div>
-        </div>
+                <KasmIcon name={mobileMenuOpen ? 'x' : 'menu'} size={22} />
+              </KasmIconButton>
+            </KasmBox>
+          </KasmStack>
+        </KasmStack>
 
-        {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
-          <div id="mobile-navigation" className="lg:hidden bg-white border-b border-[#e3e1eb] px-6 py-5 space-y-4 shadow-lg animate-fadeIn">
+          <KasmStack
+            id="mobile-navigation"
+            spacing={2}
+            sx={{
+              display: { xs: 'flex', lg: 'none' },
+              ...publicColumnSx,
+              bgcolor: 'background.paper',
+              borderTop: 1,
+              borderColor: 'divider',
+              py: 2.5,
+              boxShadow: 3,
+            }}
+          >
             {navLinks.map((link) => (
-              <div key={link.path}>
-                <Link
-                  to={link.path}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="block text-base font-bold text-[#131b2e] hover:text-[#00288e] py-1"
-                >
-                  {link.label}
-                </Link>
-              </div>
+              <KasmTypography
+                key={link.path}
+                component={Link}
+                to={link.path}
+                onClick={() => setMobileMenuOpen(false)}
+                sx={{
+                  fontSize: 16,
+                  fontWeight: 800,
+                  color: 'secondary.main',
+                  textDecoration: 'none',
+                  py: 0.5,
+                  '&:hover': { color: 'primary.main' },
+                }}
+              >
+                {link.label}
+              </KasmTypography>
             ))}
-            <div className="pt-2 border-t border-slate-100">
-              <Link
+            <KasmBox sx={{ pt: 1, borderTop: 1, borderColor: 'divider' }}>
+              <KasmTypography
+                component={Link}
                 to={isAuthenticated ? '/admin' : '/admin/login'}
                 onClick={() => setMobileMenuOpen(false)}
-                className="block text-center text-xs text-[#565e74] py-1.5 font-semibold hover:text-[#00288e]"
+                sx={{
+                  display: 'block',
+                  textAlign: 'center',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: 'text.secondary',
+                  textDecoration: 'none',
+                  py: 0.75,
+                  '&:hover': { color: 'primary.main' },
+                }}
               >
                 {isAuthenticated ? 'Go to Admin Dashboard' : 'Employee & Partner Login'}
-              </Link>
-            </div>
-          </div>
+              </KasmTypography>
+            </KasmBox>
+          </KasmStack>
         )}
-      </header>
-
+      </KasmBox>
     </>
   );
 };
